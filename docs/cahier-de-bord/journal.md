@@ -73,3 +73,8 @@ branches "cahier-des-charges" et "cahier-de-bord" (supprimées suite au regroupe
 - amelioration de la methode pour viser palet et l'attraper
 - mise en place d'une boussole permettant au robot de savoir ou il est et pouvoir se diriger vers la zone d'en but pour deposer le palet peut importe ou il se trouve sur le terrain
 - debut de réflexion sur quelle strategie mettre en place pour la phase de qualification ou l'on doit attraper le plus de palet possible en 2min30
+
+## Semaine 11
+- pix attrape bien les palets voir quelques petits ajustement avec claudette
+- code brut pour la qualif fonctionne pour 4 palets pour la suite faire un scan
+- ...
