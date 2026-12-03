@@ -33,7 +33,7 @@
 ### Gestion des Erreurs de Manipulation
 - [X] **Capture ratée :** Que faire si la pince se ferme mais que le robot a raté le palet ?
   > **Décision :** reculer et refaire un scan a 180°
-- [ ] **Perte en route :** Que doit faire le robot s'il fait tomber le palet pendant le trajet vers la zone de dépôt (l'abandonner, essayer de le reprendre) ?
-  > **Décision :**
+- [X] **Perte en route :** Que doit faire le robot s'il fait tomber le palet pendant le trajet vers la zone de dépôt (l'abandonner, essayer de le reprendre) ?
+  > **Décision :** refait un scan
 - [X] **Perte de trajectoire :** Que se passe-t-il si le robot perd la ligne au sol pendant son déplacement ?
   > **Décision :** refait un scan
