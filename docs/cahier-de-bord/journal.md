@@ -77,6 +77,7 @@ branches "cahier-des-charges" et "cahier-de-bord" (supprimées suite au regroupe
 ## Semaine 11
 - pix attrape bien les palets voir quelques petits ajustement avec claudette
 - code brut pour la qualif fonctionne pour 4 palets pour la suite faire un scan
+- début décembre : essai d'un code pour éviter le robot adverse (pas de côté quand un obstacle est vu juste devant). Il ne fonctionnait pas bien et causait des problèmes, on l'a retiré avant la compétition.
 
 ## Semaine 12 — Compétition
 - Qualifications : le code des 4 palets (Qualif) a été déréglé par un ajustement de dernière minute, on a basculé sur le programme des matchs (Pixou) : 3 palets marqués.
@@ -85,3 +86,4 @@ branches "cahier-des-charges" et "cahier-de-bord" (supprimées suite au regroupe
 
 ## Après la compétition
 - Nettoyage du code final et mise à jour du GitHub : code source final (Pixou, Qualif, Strategie, Mouvements, MouvPince, Perception), programmes de test (TestCouleur, TestLigneDroite, TestRotation, TestPince), documentation interne et README.
+- Nouvelle version de l'esquive dans le code final (attente de 4 s puis contournement), pas encore testée sur le robot.
