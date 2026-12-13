@@ -29,7 +29,7 @@ Qualif  (point d'entrée : main)
 2. se recaler au centre du terrain (`(1200, 0)`, face à `Mouvements.SUD`) et activer le filtrage hors terrain ;
 3. enchaîner en boucle scan 360°, prise et dépôt, en cyclant sur 5 points de scan : `{1200, 0}`, `{950, 200}`, `{1450, 200}`, `{950, -200}`, `{1450, -200}`.
 
-Cette classe remplace l'ancien couple `Pixou` / `Strategie`, écarté pour éviter les signatures divergentes avec `Mouvements`.
+Dans cette version de travail, `Qualif` remplaçait le couple `Pixou` / `Strategie` (écarté pour éviter les signatures divergentes avec `Mouvements`). Dans la version finale, les deux programmes existent : `Pixou` pour les matchs et `Qualif` pour la qualification.
 
 **Relations avec d'autres modules.** Instancie statiquement `MouvPince`, `Perception` et `Mouvements` via `new Mouvements(mouvP, percept)`. Pilote directement `mouvP` durant la séquence des 4 premiers palets, puis délègue la boucle dynamique à `mouvR` et lit `Mouvements.SUD`.
 
@@ -126,7 +126,7 @@ Repère du terrain : x va de 0 (notre ligne blanche) à 2400 (ligne blanche adve
 
 Elle permet d'activer ou désactiver l'ultrason, de détecter la saisie d'un palet, de lever une alerte de proximité (< 0,4 m), d'identifier les couleurs de surface (seuillage pour le blanc, puis plus proche voisin RGB par distance euclidienne au carré), de repérer les lignes colorées (`surLigne()`) et d'estimer le cap central d'un palet lors d'un balayage local.
 
-**Relations avec d'autres modules.** Instanciée dans `Qualif` et injectée dans `Mouvements`. Appelle `Mouvements.normaliser(float)` dans `centreDuPalet(...)`. Les références RGB ont été mesurées avec le programme de test `TestCouleur` (non inclus ici).
+**Relations avec d'autres modules.** Instanciée dans `Qualif` et injectée dans `Mouvements`. Appelle `Mouvements.normaliser(float)` dans `centreDuPalet(...)`. Les références RGB ont été mesurées avec le programme de test `TestCouleur` (dans le dossier [`tests/`](../../../tests/)).
 
 **Définitions de types.** Classe publique d'instance (`public class Perception`) encapsulant :
 - des attributs privés : `EV3UltrasonicSensor detection`, `SampleProvider detec`, `float[] tab`, `EV3ColorSensor couleur`, `SampleProvider modeLumiereRGB`, `float[] valLum`, `EV3TouchSensor tactile`, `SampleProvider modeTactile`, `float[] valTactile` ;
