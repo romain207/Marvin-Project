@@ -37,10 +37,10 @@ Marvin-Project/
 │   └── Livrables/
 │       ├── Versions finales/      Livrables définitifs
 │       │   ├── Code-source/       ⬅ Code Java final du robot (Pixou, Qualif, Strategie, Mouvements, MouvPince, Perception)
-│       │   ├── Cahier-des-charges.md
-│       │   ├── Documentation-interne.md
-│       │   ├── Plan-de-developpement.md
-│       │   ├── Plan-de-tests.md
+│       │   ├── Cahier-des-charges.md / .pdf
+│       │   ├── Documentation-interne.md / .pdf
+│       │   ├── Plan-de-developpement.md / .pdf
+│       │   ├── Plan-de-tests.md / .pdf
 │       │   ├── Rapport_Projet_Pix.pdf
 │       │   └── Rapport de projet.md
 │       └── Versions x/            Versions de travail
@@ -54,12 +54,12 @@ Marvin-Project/
 
 | Livrable | Lien |
 | --- | --- |
-| Cahier des charges | [Versions finales/Cahier-des-charges.md](docs/Livrables/Versions%20finales/Cahier-des-charges.md) |
-| Plan de développement | [Versions finales/Plan-de-developpement.md](docs/Livrables/Versions%20finales/Plan-de-developpement.md) |
-| Plan de tests | [Versions finales/Plan-de-tests.md](docs/Livrables/Versions%20finales/Plan-de-tests.md) |
+| Cahier des charges | [Versions finales/Cahier-des-charges.md](docs/Livrables/Versions%20finales/Cahier-des-charges.md) · [PDF](docs/Livrables/Versions%20finales/Cahier-des-charges.pdf) |
+| Plan de développement | [Versions finales/Plan-de-developpement.md](docs/Livrables/Versions%20finales/Plan-de-developpement.md) · [PDF](docs/Livrables/Versions%20finales/Plan-de-developpement.pdf) |
+| Plan de tests | [Versions finales/Plan-de-tests.md](docs/Livrables/Versions%20finales/Plan-de-tests.md) · [PDF](docs/Livrables/Versions%20finales/Plan-de-tests.pdf) |
 | Rapport de projet | [Versions finales/Rapport_Projet_Pix.pdf](docs/Livrables/Versions%20finales/Rapport_Projet_Pix.pdf) |
 | Code source *(version finale)* | [Versions finales/Code-source/](docs/Livrables/Versions%20finales/Code-source/) |
-| Documentation interne *(version finale)* | [Versions finales/Documentation-interne.md](docs/Livrables/Versions%20finales/Documentation-interne.md) |
+| Documentation interne *(version finale)* | [Versions finales/Documentation-interne.md](docs/Livrables/Versions%20finales/Documentation-interne.md) · [PDF](docs/Livrables/Versions%20finales/Documentation-interne.pdf) |
 | Code source *(version x)* | [Versions x/Code-source/](docs/Livrables/Versions%20x/Code-source/) |
 | Documentation interne *(version x)* | [Versions x/Documentation-interne.md](docs/Livrables/Versions%20x/Documentation-interne.md) |
 
