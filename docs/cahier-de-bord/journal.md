@@ -33,8 +33,8 @@ branches "cahier-des-charges" et "cahier-de-bord" (supprimées suite au regroupe
 - 1ère réussite de saisie de palet de PIX , on observe cependant des complications(vélocité mal géré et interprété , décalage par rapport à un axe donné du aux frottements des roues) lorsque l'on essaye à plus grande vitesse aussi bien pour les pinces que pour les roues.
 
 ## Semaine 4
-- Diamètre d'une roue = 55 mm
-- Vitesse max estimée de PIX ≃33.5975881 cm/s
+- Diamètre d'une roue = 56 mm
+- Vitesse max estimée de PIX ≃34,2 cm/s
 - Ouverture et fermeture des pinces : opérationnel
 - PIX peut attraper un palet et avancer avec
 - Remise en forme des fonctionnalités du cahier des charges (détails avec Tanis)
@@ -77,4 +77,11 @@ branches "cahier-des-charges" et "cahier-de-bord" (supprimées suite au regroupe
 ## Semaine 11
 - pix attrape bien les palets voir quelques petits ajustement avec claudette
 - code brut pour la qualif fonctionne pour 4 palets pour la suite faire un scan
-- ...
+
+## Semaine 12 — Compétition
+- Qualifications : le code des 4 palets (Qualif) a été déréglé par un ajustement de dernière minute, on a basculé sur le programme des matchs (Pixou) : 3 palets marqués.
+- Matchs : défaites aux matchs 1 et 2 contre des robots plus rapides, victoire au match 3 (match de classement).
+- Classement final : 5e place sur 7.
+
+## Après la compétition
+- Nettoyage du code final et mise à jour du GitHub : code source final (Pixou, Qualif, Strategie, Mouvements, MouvPince, Perception), programmes de test (TestCouleur, TestLigneDroite, TestRotation, TestPince), documentation interne et README.
