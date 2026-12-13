@@ -23,10 +23,10 @@
   > **Décision :** le robot continue tant qu'il trouve des palets ; il s'arrête quand plus aucun point de scan n'en trouve, ou quand on appuie sur Échap
 
 ### Gestion des Adversaires et des Obstacles
-- [X] **Face-à-face :** Que doit faire le robot s'il se trouve bloqué juste devant un autre robot ?
-  > **Décision :** s'arrêter et lui laisser 4 s pour partir ; s'il est toujours là, le contourner (voir Esquive)
-- [X] **Esquive :** Comment doit-il réagir de manière générale s'il détecte un autre robot sur son chemin (le contourner, attendre, reculer) ?
-  > **Décision :** si l'ultrason voit un obstacle à moins de 30 cm qui n'est pas un mur, attendre 4 s, puis le contourner (60° et 15 cm, 35 cm tout droit, -60° et 10 cm) et finir le trajet
+- [ ] **Face-à-face :** Que doit faire le robot s'il se trouve bloqué juste devant un autre robot ?
+  > **Décision :** pas de solution retenue : notre essai d'esquive posait des problèmes et a été retiré (voir Esquive)
+- [ ] **Esquive :** Comment doit-il réagir de manière générale s'il détecte un autre robot sur son chemin (le contourner, attendre, reculer) ?
+  > **Décision :** on a essayé un pas de côté quand un obstacle était vu juste devant ([Essai-evitement.md](Essai-evitement.md)), mais il posait des problèmes et a été retiré avant la compétition
 - [X] **Palet volé :** Que faire s'il arrive à l'emplacement d'un palet, mais qu'un robot adverse vient de le prendre juste avant lui ?
   > **Décision :** Faire un nouveau scan
 
