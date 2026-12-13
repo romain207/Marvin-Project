@@ -16,7 +16,7 @@ import lejos.utility.Delay;
 
 /**
  * Tous les déplacements du robot : la boussole (odométrie), avancer et tourner, les lignes,
- * le scan pour trouver un palet, la prise, le dépôt et l'esquive du robot adverse.
+ * le scan pour trouver un palet, la prise et le dépôt.
  * Les pinces sont dans MouvPince et les capteurs dans Perception.
  */
 public class Mouvements {
@@ -153,10 +153,6 @@ public class Mouvements {
 
 	public static final float X_LIGNE_ENBUT_ADVERSE = 2400;
 	public static final float ECART_COLONNES = 500; // entre deux colonnes de palets
-	// les murs
-	public static final float X_MUR_ARRIERE = -300; // derrière notre en-but
-	public static final float X_MUR_ADVERSE = 2700; // derrière l'en-but adverse
-	public static final float Y_MUR = 1000;         // murs des côtés (y = -1000 et y = 1000)
 	// Zone où on va chercher les palets : le scan ignore ce qu'il voit en dehors (murs, palets
 	// déjà dans un en-but). 20 cm de marge avec les murs des côtés, sinon il prenait parfois
 	// le mur pour un palet.
@@ -214,8 +210,6 @@ public class Mouvements {
 
 	/** Lance une ligne droite de "distance" mm (négatif = recule) sans attendre la fin. */
 	public void avancerAsync(int distance) {
-		distanceDemandee = distance;
-		robotVuDepuis = -1;
 		pilot.travel(distance, true);
 	}
 
@@ -297,33 +291,12 @@ public class Mouvements {
 	}
 
 	/**
-	 * Avance tout droit de distanceMm (négatif = recule) et attend la fin. Si un robot nous
-	 * bloque, on attend qu'il parte ou on le contourne, puis on finit la distance.
+	 * Avance tout droit de distanceMm (négatif = recule) et attend la fin.
 	 * @return false si Échap
 	 */
 	public boolean avancerDe(int distanceMm) {
-		float x0 = getX();
-		float y0 = getY();
-		float cap = getCap();
 		avancerAsync(distanceMm);
-		while (estEnMouvement()) {
-			if (echapAppuye()) {
-				return false;
-			}
-			if (robotDevant()) {
-				if (!attendreOuEsquiver()) {
-					return false;
-				}
-				// ce qu'il reste à faire dans la direction de départ
-				float reste = distanceMm - faitDepuis(x0, y0, cap);
-				if (reste < 10 || ligneBlancheEsquive) {
-					return true;
-				}
-				avancerAsync(Math.round(reste));
-			}
-			Delay.msDelay(10);
-		}
-		return true;
+		return attendreSansEchap();
 	}
 
 	/**
@@ -420,9 +393,6 @@ public class Mouvements {
 	 * @return true si la ligne a été vue
 	 */
 	public boolean avancerJusqueLigne(int distanceMaxMm) {
-		float x0 = getX();
-		float y0 = getY();
-		float cap = getCap();
 		avancerAsync(distanceMaxMm);
 		int lignesDeSuite = 0;
 		boolean ligneVue = false;
@@ -437,17 +407,6 @@ public class Mouvements {
 					break;
 				}
 			} else {
-				lignesDeSuite = 0;
-			}
-			if (robotDevant()) {
-				if (!attendreOuEsquiver()) {
-					return false;
-				}
-				float reste = distanceMaxMm - faitDepuis(x0, y0, cap);
-				if (reste < 10 || ligneBlancheEsquive) {
-					break;
-				}
-				avancerAsync(Math.round(reste));
 				lignesDeSuite = 0;
 			}
 			Delay.msDelay(10);
@@ -888,7 +847,6 @@ public class Mouvements {
 			boolean decale = false;
 			int blancsDeSuite = 0;
 			boolean alerte = false;
-			boolean robotVu = false;
 
 			while (estEnMouvement()) {
 				if (percept.paletTouche()) {
@@ -921,12 +879,6 @@ public class Mouvements {
 				if (estimee < FIN_RECENTRAGE) {
 					recentrageAutorise = false;
 				}
-				// un robot entre nous et le palet
-				if (robotDevant()) {
-					robotVu = true;
-					restant = estimee;
-					break;
-				}
 				boolean surveiller = recentrageAutorise && reajustements < MAX_REAJUSTEMENTS;
 
 				if (Perception.mesureValide(d) && d <= dMin) {
@@ -946,21 +898,6 @@ public class Mouvements {
 				Delay.msDelay(20);
 			}
 			arret();
-
-			if (robotVu) {
-				float x0 = getX();
-				float y0 = getY();
-				float cap = getCap();
-				if (!attendreOuEsquiver()) {
-					break;
-				}
-				if (!ligneBlancheEsquive) {
-					// on repart vers le palet avec ce qu'il reste à faire
-					restant = Math.max(0, restant - faitDepuis(x0, y0, cap) / 1000f);
-					continue;
-				}
-				alerte = true; // l'esquive est tombée sur la ligne blanche adverse
-			}
 
 			if (alerte) {
 				alerteLigneBlanche = true;
@@ -1009,9 +946,6 @@ public class Mouvements {
 	 */
 	public boolean avancerJusquAuPalet(int distanceMaxMm) {
 		pince.ouvrirPinceSansAttendre(); // elles s'ouvrent pendant qu'on roule
-		float x0 = getX();
-		float y0 = getY();
-		float cap = getCap();
 		avancerAsync(distanceMaxMm);
 
 		boolean touche = false;
@@ -1024,16 +958,6 @@ public class Mouvements {
 				touche = true;
 				break;
 			}
-			if (robotDevant()) {
-				if (!attendreOuEsquiver()) {
-					return false;
-				}
-				float reste = distanceMaxMm - faitDepuis(x0, y0, cap);
-				if (reste < 10 || ligneBlancheEsquive) {
-					break;
-				}
-				avancerAsync(Math.round(reste));
-			}
 			Delay.msDelay(20);
 		}
 		arret();
@@ -1043,160 +967,6 @@ public class Mouvements {
 			Sound.buzz(); // on a fait la distance max sans sentir de palet
 		}
 		return touche;
-	}
-
-
-	// ---------- Esquive du robot adverse ----------
-	// Un palet n'est plus vu par l'ultrason à moins de 32 cm (il passe sous le capteur). Donc
-	// si on voit quelque chose de plus près, c'est l'autre robot, ou un mur, mais avec la
-	// boussole on sait où sont les murs. On s'arrête, on lui laisse 4 s pour partir et sinon
-	// on le contourne. C'est surveillé dans toutes les lignes droites en marche avant
-	// (avancerDe, avancerJusqueLigne, avancerJusquAuPalet, allerPrendrePalet et le dépôt), pas
-	// pendant les rotations. Il faut connaître la position du robot pour reconnaître les murs,
-	// donc ça ne marche qu'après un départ sur une position R.
-
-	// Plus près que ça (m), c'est un robot. Normalement c'est 32 cm (un palet n'est plus vu
-	// en dessous), mais on met une petite marge pour être sûr de ne pas prendre un palet
-	// pour un robot.
-	static final float DISTANCE_ROBOT = 0.30f;
-	static final int ATTENTE_ROBOT_MS = 4000;  // temps qu'on lui laisse pour partir
-	static final float MARGE_MUR = 250;        // mm, ce qu'on voit aussi près d'un mur c'est le mur
-	// Le contournement : on tourne de 60° et on avance de 15 cm, on se remet droit et on avance
-	// de 35 cm, on tourne de -60° et on avance de 10 cm, puis on se remet droit.
-	static final int ANGLE_ESQUIVE = 60;
-	static final int ESQUIVE_ALLER = 150;
-	static final int ESQUIVE_LONGER = 350;
-	static final int ESQUIVE_RETOUR = 100;
-
-	private int distanceDemandee = 0;  // longueur (mm) de la ligne droite en cours
-	private long robotVuDepuis = -1;   // heure (ms) où on a commencé à voir le robot
-	// true si la dernière esquive s'est arrêtée sur la ligne blanche adverse
-	private boolean ligneBlancheEsquive = false;
-
-	/**
-	 * À appeler en boucle pendant qu'on avance.
-	 * @return true si un robot nous bloque : vu à moins de DISTANCE_ROBOT pendant 0,1 s, sur
-	 *         notre trajet, et ce n'est pas un mur
-	 */
-	private boolean robotDevant() {
-		if (percept == null || !positionConnue || distanceDemandee <= 0 || pince.enMouvement()) {
-			robotVuDepuis = -1;
-			return false;
-		}
-		float d = percept.mesurer();
-		// ce qu'il nous reste à rouler : si le robot est plus loin, on ne le touchera pas
-		// (+ 10 cm parce que les pinces dépassent devant l'ultrason)
-		float reste = distanceDemandee - Math.abs(pilot.getMovementIncrement());
-		boolean vu = Perception.mesureValide(d) && d < DISTANCE_ROBOT && d * 1000 < reste + 100
-				&& !estUnMur(d);
-		if (!vu) {
-			robotVuDepuis = -1;
-			return false;
-		}
-		if (robotVuDepuis < 0) {
-			robotVuDepuis = System.currentTimeMillis();
-		}
-		return System.currentTimeMillis() - robotVuDepuis >= 100;
-	}
-
-	/** @return true si ce que voit l'ultrason à d mètres devant est un mur (d'après la boussole) */
-	private boolean estUnMur(float d) {
-		double r = d * 1000 + DISTANCE_AXE_ULTRASON; // en mm depuis l'axe des roues
-		double a = Math.toRadians(getCap());
-		double x = getX() + r * Math.cos(a);
-		double y = getY() + r * Math.sin(a);
-		return x < X_MUR_ARRIERE + MARGE_MUR || x > X_MUR_ADVERSE - MARGE_MUR
-				|| Math.abs(y) > Y_MUR - MARGE_MUR;
-	}
-
-	/**
-	 * On s'arrête devant le robot et on attend qu'il parte (ATTENTE_ROBOT_MS au plus). S'il est
-	 * encore là au bout de ce temps, on le contourne.
-	 * @return false si Échap
-	 */
-	private boolean attendreOuEsquiver() {
-		arret();
-		afficher(LIGNE_ACTION, "Robot devant !");
-		ligneBlancheEsquive = false;
-		long debut = System.currentTimeMillis();
-		long libreDepuis = -1;
-		while (System.currentTimeMillis() - debut < ATTENTE_ROBOT_MS) {
-			if (echapAppuye()) {
-				return false;
-			}
-			float d = percept.mesurer();
-			if (Perception.mesureValide(d) && d < DISTANCE_ROBOT) {
-				libreDepuis = -1; // il est toujours là
-			} else if (libreDepuis < 0) {
-				libreDepuis = System.currentTimeMillis();
-			} else if (System.currentTimeMillis() - libreDepuis > 300) {
-				afficher(LIGNE_ACTION, "");
-				return true; // parti depuis 0,3 s : on repart
-			}
-			Delay.msDelay(20);
-		}
-		afficher(LIGNE_ACTION, "Esquive");
-		return esquiver();
-	}
-
-	/**
-	 * Contourne le robot puis se remet au cap de départ. La boussole suit tous ces mouvements,
-	 * donc après on sait toujours où on est et on peut finir le trajet. On part du côté du
-	 * milieu du terrain pour ne pas finir dans un mur.
-	 * @return false si Échap
-	 */
-	private boolean esquiver() {
-		float cap = getCap();
-		// à gauche du robot, y augmente de cos(cap) : on va à gauche si ça nous rapproche du
-		// milieu (y = 0), sinon à droite
-		float angle = ANGLE_ESQUIVE;
-		if (getY() * Math.cos(Math.toRadians(cap)) > 0) {
-			angle = -ANGLE_ESQUIVE;
-		}
-		if (tournerEtAvancer(cap + angle, ESQUIVE_ALLER) && tournerEtAvancer(cap, ESQUIVE_LONGER)) {
-			tournerEtAvancer(cap - angle, ESQUIVE_RETOUR);
-		}
-		afficher(LIGNE_ACTION, "");
-		return !echapAppuye() && orienterVers(cap);
-	}
-
-	/**
-	 * Un bout de l'esquive : se tourne vers capVise et avance de distanceMm. On s'arrête si on
-	 * tombe sur la ligne blanche adverse, pour ne pas rentrer dans l'en-but.
-	 * @return false si Échap ou si on est sur la ligne blanche
-	 */
-	private boolean tournerEtAvancer(float capVise, int distanceMm) {
-		if (!orienterVersSansRetouche(capVise)) {
-			return false;
-		}
-		avancerAsync(distanceMm);
-		int blancsDeSuite = 0;
-		while (estEnMouvement()) {
-			if (echapAppuye()) {
-				return false;
-			}
-			if (percept.enButAtteint() && versEnButAdverse()) {
-				blancsDeSuite++;
-				if (blancsDeSuite >= 2) {
-					arret();
-					// on est sur la ligne blanche : on en profite pour recaler x
-					recalerX(X_LIGNE_ENBUT_ADVERSE
-							- DISTANCE_AXE_CAPTEUR_COULEUR * Math.cos(Math.toRadians(getCap())));
-					ligneBlancheEsquive = true;
-					return false;
-				}
-			} else {
-				blancsDeSuite = 0;
-			}
-			Delay.msDelay(10);
-		}
-		return true;
-	}
-
-	/** @return la distance (mm) faite dans la direction "cap" depuis le point (x0, y0) */
-	private float faitDepuis(float x0, float y0, float cap) {
-		double a = Math.toRadians(cap);
-		return (float) ((getX() - x0) * Math.cos(a) + (getY() - y0) * Math.sin(a));
 	}
 
 
@@ -1241,7 +1011,6 @@ public class Mouvements {
 		avancerAsync(DISTANCE_MAX_NORD);
 		int blancsDeSuite = 0;
 		boolean ligneVue = false;
-		boolean xDejaRecale = false; // l'esquive a déjà recalé x sur la ligne
 		float parcouruALaLigne = 0;  // distance roulée (mm) quand on a vu la ligne
 		while (estEnMouvement()) {
 			if (echapAppuye()) {
@@ -1257,18 +1026,6 @@ public class Mouvements {
 			} else {
 				blancsDeSuite = 0;
 			}
-			if (robotDevant()) {
-				if (!attendreOuEsquiver()) {
-					return;
-				}
-				if (ligneBlancheEsquive) { // l'esquive nous a amenés sur la ligne
-					ligneVue = true;
-					xDejaRecale = true;
-					break;
-				}
-				blancsDeSuite = 0;
-				avancerAsync(DISTANCE_MAX_NORD);
-			}
 			Delay.msDelay(10);
 		}
 		arret();
@@ -1280,10 +1037,8 @@ public class Mouvements {
 		}
 		// La ligne blanche est un repère sûr pour x : quand le capteur l'a vue, l'axe des roues
 		// était 10 cm avant. On ajoute ce qu'on a roulé en freinant.
-		if (!xDejaRecale) {
-			float depassement = Math.max(0, Math.abs(pilot.getMovementIncrement()) - parcouruALaLigne);
-			recalerX(X_LIGNE_ENBUT_ADVERSE - DISTANCE_AXE_CAPTEUR_COULEUR + depassement);
-		}
+		float depassement = Math.max(0, Math.abs(pilot.getMovementIncrement()) - parcouruALaLigne);
+		recalerX(X_LIGNE_ENBUT_ADVERSE - DISTANCE_AXE_CAPTEUR_COULEUR + depassement);
 
 		// 2b. la ligne blanche est pile Est-Ouest : on recale la boussole dessus (seulement si
 		//     on connaît la position et qu'on n'est pas trop près d'un mur du côté)
@@ -1295,8 +1050,7 @@ public class Mouvements {
 			}
 		}
 
-		// 3. on rentre un peu dans l'en-but (pas de surveillance du robot ici : l'ultrason voit
-		//    le mur du fond)
+		// 3. on rentre un peu dans l'en-but
 		avancerAsync(AVANCE_APRES_LIGNE);
 		if (!attendreSansEchap()) {
 			return;

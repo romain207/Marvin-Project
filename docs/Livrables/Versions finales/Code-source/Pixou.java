@@ -9,8 +9,7 @@ import lejos.utility.Delay;
  * Programme principal du robot (Run As -> LeJOS EV3 Program).
  * Il y a juste les réglages du match et les grandes étapes. Le reste est dans :
  *  - Strategie : le déroulé du match (chemin du début, puis scans) ;
- *  - Mouvements : tout ce qui fait bouger le robot (boussole, lignes, scan, prise, dépôt,
- *    esquive du robot adverse) ;
+ *  - Mouvements : tout ce qui fait bouger le robot (boussole, lignes, scan, prise et dépôt) ;
  *  - MouvPince : ouvrir et fermer les pinces ;
  *  - Perception : lire les capteurs (ultrason, tactile, couleur).
  */
@@ -20,8 +19,7 @@ public class Pixou {
 
 	// true = on fait le chemin du début (3 palets) puis les scans.
 	// false = seulement les scans, robot posé n'importe où face à l'en-but adverse. On ne
-	// connaît alors pas la position du robot : pas de filtre des murs, pas de points de scan
-	// et pas d'esquive.
+	// connaît alors pas la position du robot : pas de filtre des murs ni de points de scan.
 	static final boolean FAIRE_CHEMIN_DEBUT = true;
 
 	// À CHANGER AVANT CHAQUE MATCH : la position R où on pose le robot, vue depuis notre
