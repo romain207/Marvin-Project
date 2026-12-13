@@ -127,6 +127,19 @@ Marvin-Project/
 
 ### 6. Envoyer et lancer le programme
 
+**Quel programme lancer, et dans quel ordre ?** Chaque programme se lance de la même façon : clic droit sur le fichier → **Run As → LeJOS EV3 Program**. Les tests (dossier [`tests/`](tests/)) sont à copier dans le même projet.
+
+| Ordre | Programme | Quand le lancer |
+| --- | --- | --- |
+| 1 | `TestPince` | Si les pinces sont restées ouvertes (par exemple après un arrêt en plein match) : il les referme et remet la position 0. |
+| 2 | `TestCouleur` | Sur un nouveau terrain ou sous un autre éclairage, pour vérifier que les couleurs sont bien reconnues. |
+| 3 | `TestLigneDroite`, puis `TestRotation` | Si le robot dévie en ligne droite ou tourne mal, pour régler `CORRECTION_ROUES` puis `ECARTEMENT_ROUES` dans `Mouvements.java`. |
+| 4 | **`Qualif`** | Pour la manche de qualification. |
+| 5 | **`Pixou`** | Pour les matchs, après avoir réglé `POSITION_DEPART`. |
+
+En temps normal (robot déjà réglé, pinces fermées), il suffit de lancer directement **`Qualif`** ou **`Pixou`**. Le détail est ci-dessous.
+
+
 1. Allumer la brique (menu leJOS affiché) et la brancher au PC (USB ou Wi-Fi).
 2. **Avant chaque match**, dans `Pixou.java`, mettre `POSITION_DEPART` sur la base **R** choisie : `Strategie.DEPART_GAUCHE`, `DEPART_MILIEU` ou `DEPART_DROITE` (vue depuis notre en-but, en regardant l'en-but adverse).
 3. **Placer le robot** sur cette base **R**, face à l'en-but adverse, avec **les pinces fermées** (position 0 du moteur de pince).
