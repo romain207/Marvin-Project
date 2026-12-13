@@ -21,8 +21,8 @@ Ce sont les petits programmes écrits pendant les premières semaines pour déco
 
 | Fichier | Ce qu'il testait |
 | --- | --- |
-| [`testTournerPIX.md`](testTournerPIX.md) | Faire tourner le robot sur lui-même |
+| [`TestTournerPIX.md`](TestTournerPIX.md) | Faire tourner le robot sur lui-même |
 | [`TestPince.md`](TestPince.md) | Ouvrir et fermer la pince |
-| [`TestCaptUlrasons.md`](TestCaptUlrasons.md) | Lire une distance avec l'ultrason |
+| [`TestCaptUltrasons.md`](TestCaptUltrasons.md) | Lire une distance avec l'ultrason |
 | [`TestPerception.md`](TestPerception.md) | Ultrason et première version de la reconnaissance des couleurs |
 | [`main.md`](main.md) | Premier scan : un tour complet en enregistrant les distances dans un fichier |
