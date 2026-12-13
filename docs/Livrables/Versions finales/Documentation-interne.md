@@ -53,6 +53,7 @@ Toutes les classes sont dans le *package par défaut*. Il y a deux programmes pr
   - Il se recale ensuite au centre du terrain (`(1200, 0)` face à `Mouvements.SUD`) et active le filtre hors terrain.
   - Puis il enchaîne scan 360°, prise et dépôt, en changeant de point de scan après chaque échec parmi 5 points : `{1200, 0}`, `{950, 200}`, `{1450, 200}`, `{950, -200}` et `{1450, -200}`.
 - **Relations avec d'autres modules :** crée en statique `MouvPince`, `Perception` et `Mouvements` (`new Mouvements(mouvP, percept)`). Pilote directement `mouvP` pendant la séquence des 4 premiers palets, puis laisse la boucle à `mouvR`. Lit `Mouvements.SUD`.
+- **À savoir :** dans le code final, la séquence des 4 palets refait les mêmes mouvements que dans la version de travail : les angles de `tournerAngle2` sont compensés pour le nouvel écartement des roues (rapport 130 / 126,2). Par contre, la boucle de scan, prise et dépôt utilise maintenant les fonctions du code final, les mêmes que `Pixou`. Le code exact de la version de travail (Qualif avec son propre `Mouvements`) est gardé dans [`Versions x/Code-source`](../Versions%20x/Code-source/).
 - **Définitions de types :** classe publique de démarrage (`public class Qualif`) avec `public static MouvPince mouvP`, `public static Perception percept` et `public static Mouvements mouvR`, un tableau local `float[][] points` (5 points (x, y) en mm) et un indice `int p`.
 - **Procédures et variables externes :**
   - *Dépendances JDK :* `java.io.IOException` (attrapée avec `e.printStackTrace()`).

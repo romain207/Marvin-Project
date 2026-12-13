@@ -45,13 +45,13 @@ Ce document définit le protocole de validation fonctionnelle et matérielle du 
 | --- | --- | --- | --- | --- |
 | QUAL-01 | Qualifications (mono-agent statique, 2 min 30) | Départ depuis le repère R face à la ligne rouge. Exécution de la séquence déterministe calibrée pour ramasser les 4 premiers palets à l'aveugle, puis bascule sur le scan 360° au centre. | 4 palets sécurisés en moins de 1 min 30, puis collecte des palets restants. | **Entraînement :** 4/4 palets validés. **Jour J :** déréglé par un ajustement de dernière minute ; bascule sur le code match (3 palets marqués). |
 | MATCH-01 | Matchs (multi-agent dynamique) | Exécution de la boucle autonome : Scan 360° → Extraction → Calcul angle → Capture → Dépôt en-but. Simulation d'un vol de palet par retrait manuel pendant l'approche. | Détection de l'absence du palet, arrêt de l'approche et relance immédiate d'un scan 360°. | **Validé :** Pix détecte la disparition du palet et recalcule une nouvelle cible en direct. |
-| MATCH-02 | Tournoi final (3 matchs officiels) | Confrontation directe contre un robot adverse sur l'arène (bonus de 3 pts au premier palet déposé). | Victoire ou score compétitif grâce à l'enchaînement des captures. | **Matchs 1 & 2 :** défaites (vitesse limitée à 34,2 cm/s, perte de temps au recalage couleur et absence d'esquive). **Match 3 :** victoire en match de classement (5e place sur 7). |
+| MATCH-02 | Tournoi final (3 matchs officiels) | Confrontation directe contre un robot adverse sur l'arène (le premier palet déposé rapporte 5 pts au lieu de 3, soit un bonus de 2 pts). | Victoire ou score compétitif grâce à l'enchaînement des captures. | **Matchs 1 & 2 :** défaites (vitesse limitée à 34,2 cm/s, perte de temps au recalage couleur et absence d'esquive). **Match 3 :** victoire en match de classement (5e place sur 7). |
 
 ## 5. Synthèse des anomalies et axes d'amélioration
 
 - **Sensibilité des paramètres déterministes (QUAL-01) :** le calibrage fixe des angles s'est révélé fragile face aux modifications de dernière minute.
   *Action corrective :* verrouiller les constantes calibrées via un fichier de configuration et privilégier le guidage par capteurs.
-- **Latence lors du dépôt (TEST-NAV-04) :** le recalage systématique sur la ligne colorée de l'en-but ralentit le cycle et pénalise l'obtention du bonus de rapidité (3 points).
+- **Latence lors du dépôt (TEST-NAV-04) :** le recalage systématique sur la ligne colorée de l'en-but ralentit le cycle et pénalise l'obtention du bonus de rapidité (le premier palet déposé rapporte 5 points au lieu de 3).
   *Action corrective :* simplifier la validation de zone d'en-but via la boussole interne.
 - **Absence d'esquive multi-agent (TEST-PER-03) :** en face-à-face avec un adversaire, Pix reste bloqué.
   *Action corrective :* une première routine d'évitement (pas de côté devant un obstacle) a été essayée puis retirée, car elle posait des problèmes ; il reste à trouver une esquive fiable.
