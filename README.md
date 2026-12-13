@@ -20,7 +20,9 @@ Il évolue sur un terrain de 3 m × 2 m. Son but est de repérer les palets, de 
 * **🧭 Odométrie et boussole interne :** suivi de la position (X, Y) et du cap à partir des encodeurs des roues (`DifferentialPilot` + `OdometryPoseProvider`), avec recalage sur les lignes du terrain.
 * **🎨 Capteur de couleur (RGB) :** reconnaissance des lignes colorées et de la ligne blanche d'en-but, utilisée pour le recalage et pour ne pas entrer dans l'en-but pendant une recherche.
 * **🦾 Saisie du palet :** ouverture de la pince pendant l'approche, recentrage par balayage local si le palet sort de l'axe, fermeture au contact (capteur tactile) avec détection de blocage du moteur.
-* **🏁 Stratégie de qualification :** séquence rapide et pré-calibrée pour les 4 premiers palets, puis boucle autonome scan → prise → dépôt sur plusieurs points de scan.
+* **🏁 Programme des matchs (`Pixou`) :** chemin codé en dur pour les 3 palets de notre colonne, puis boucle autonome scan → prise → dépôt. Le robot attend le bouton Entrée pour partir, et Échap l'arrête à tout moment.
+* **🏁 Programme de la qualification (`Qualif`) :** séquence rapide et pré-calibrée pour les 4 premiers palets, puis boucle autonome scan → prise → dépôt sur plusieurs points de scan.
+* **🚧 Esquive du robot adverse :** si l'ultrason voit un obstacle à moins de 30 cm (un palet n'est plus vu à cette distance) et que ce n'est pas un mur d'après la boussole, le robot s'arrête, attend 4 s, puis le contourne s'il est toujours là et finit son trajet.
 
 ---
 
@@ -33,19 +35,21 @@ Marvin-Project/
 │   ├── cahier-de-bord/            Journal hebdomadaire et stratégies
 │   └── Livrables/
 │       ├── Versions finales/      Livrables définitifs
+│       │   ├── Code-source/       ⬅ Code Java final du robot (Pixou, Qualif, Strategie, Mouvements, MouvPince, Perception)
 │       │   ├── Cahier-des-charges.md
+│       │   ├── Documentation-interne.md
 │       │   ├── Plan-de-developpement.md
 │       │   ├── Plan-de-tests.md
 │       │   ├── Rapport_Projet_Pix.pdf
 │       │   └── Rapport de projet.md
 │       └── Versions x/            Versions de travail
-│           ├── Code-source/       ⬅ Code Java du robot (Qualif, Mouvements, MouvPince, Perception)
+│           ├── Code-source/       Version de travail du code (Qualif, Mouvements, MouvPince, Perception)
 │           ├── Code-source.md
 │           └── Documentation-interne.md
-└── tests/                         Programmes de test unitaires (moteurs, pince, capteurs)
+└── tests/                         Programmes de test (.java) et premiers essais (.md)
 ```
 
-> 💡 **Le code source du robot se trouve désormais dans [`docs/Livrables/Versions x/Code-source/`](docs/Livrables/Versions%20x/Code-source/)** (l'ancien dossier `src/` a été supprimé).
+> 💡 **Le code final du robot est dans [`docs/Livrables/Versions finales/Code-source/`](docs/Livrables/Versions%20finales/Code-source/)**. Le dossier [`Versions x/Code-source/`](docs/Livrables/Versions%20x/Code-source/) garde la version de travail d'avant.
 
 | Livrable | Lien |
 | --- | --- |
@@ -53,6 +57,8 @@ Marvin-Project/
 | Plan de développement | [Versions finales/Plan-de-developpement.md](docs/Livrables/Versions%20finales/Plan-de-developpement.md) |
 | Plan de tests | [Versions finales/Plan-de-tests.md](docs/Livrables/Versions%20finales/Plan-de-tests.md) |
 | Rapport de projet | [Versions finales/Rapport_Projet_Pix.pdf](docs/Livrables/Versions%20finales/Rapport_Projet_Pix.pdf) |
+| Code source *(version finale)* | [Versions finales/Code-source/](docs/Livrables/Versions%20finales/Code-source/) |
+| Documentation interne *(version finale)* | [Versions finales/Documentation-interne.md](docs/Livrables/Versions%20finales/Documentation-interne.md) |
 | Code source *(version x)* | [Versions x/Code-source/](docs/Livrables/Versions%20x/Code-source/) |
 | Documentation interne *(version x)* | [Versions x/Documentation-interne.md](docs/Livrables/Versions%20x/Documentation-interne.md) |
 
@@ -95,12 +101,14 @@ Marvin-Project/
 ### 4. Importer le code de PIX
 
 1. **File → New → Project… → LeJOS EV3 → LeJOS EV3 Project**, nommer le projet (par exemple `Pix`) et terminer.
-2. Copier les 4 fichiers de [`docs/Livrables/Versions x/Code-source/`](docs/Livrables/Versions%20x/Code-source/) dans le dossier **`src`** du projet (package par défaut, pas de `package` à ajouter) :
-   - `Qualif.java` (classe principale), `Mouvements.java`, `MouvPince.java`, `Perception.java`
-3. Clic droit sur le projet → **Properties** :
+2. Copier les 6 fichiers de [`docs/Livrables/Versions finales/Code-source/`](docs/Livrables/Versions%20finales/Code-source/) dans le dossier **`src`** du projet (package par défaut, pas de `package` à ajouter) :
+   - `Pixou.java` (programme des matchs), `Qualif.java` (programme de la qualification) ;
+   - `Strategie.java`, `Mouvements.java`, `MouvPince.java`, `Perception.java`.
+3. *(Facultatif)* Copier aussi les programmes de test de [`tests/`](tests/) (`TestCouleur.java`, `TestLigneDroite.java`, `TestPince.java`, `TestRotation.java`) : ils utilisent les classes du code source.
+4. Clic droit sur le projet → **Properties** :
    - **Java Build Path → Libraries** : la JRE du projet doit être le **JDK 7** ajouté à l'étape 3 ;
    - **Java Compiler** : *Compiler compliance level* = **1.7**.
-4. Vérifier qu'il n'y a pas d'erreur de compilation (onglet *Problems*).
+5. Vérifier qu'il n'y a pas d'erreur de compilation (onglet *Problems*).
 
 ### 5. Câbler le robot
 
@@ -116,15 +124,20 @@ Marvin-Project/
 ### 6. Envoyer et lancer le programme
 
 1. Allumer la brique (menu leJOS affiché) et la brancher au PC (USB ou Wi-Fi).
-2. **Placer le robot** sur la base de départ **R**, face à l'en-but adverse, avec **les pinces fermées** (position 0 du moteur de pince).
-3. Dans Eclipse : clic droit sur **`Qualif.java` → Run As → LeJOS EV3 Program**.
-   Le plugin compile le projet, crée `Qualif.jar`, l'envoie sur la brique et le lance. La console *leJOS EV3* d'Eclipse affiche la progression.
-4. ⚠️ **Le robot démarre immédiatement** (séquence des 4 palets de qualification, puis boucle autonome).
-   Pour relancer plus tard sans PC : sur la brique, menu **Programs → Qualif.jar → Execute**.
+2. **Avant chaque match**, dans `Pixou.java`, mettre `POSITION_DEPART` sur la base **R** choisie : `Strategie.DEPART_GAUCHE`, `DEPART_MILIEU` ou `DEPART_DROITE` (vue depuis notre en-but, en regardant l'en-but adverse).
+3. **Placer le robot** sur cette base **R**, face à l'en-but adverse, avec **les pinces fermées** (position 0 du moteur de pince).
+4. Dans Eclipse : clic droit sur **`Pixou.java` → Run As → LeJOS EV3 Program**.
+   Le plugin compile le projet, crée `Pixou.jar`, l'envoie sur la brique et le lance. La console *leJOS EV3* d'Eclipse affiche la progression.
+5. La brique affiche **PRET** et la position de départ : **le robot part dès qu'on appuie sur Entrée**.
+6. Pour la **qualification**, lancer **`Qualif.java`** à la place, robot posé sur la base R face à la ligne rouge. ⚠️ Lui **démarre immédiatement** (séquence des 4 palets, puis boucle autonome).
+
+Pour relancer plus tard sans PC : sur la brique, menu **Programs → Pixou.jar** (ou **Qualif.jar**) **→ Execute**.
 
 ### 7. Arrêter le robot
 
-* **Bouton Échap (ESCAPE)** de la brique : arrête le robot pendant la boucle autonome (scan, prise, dépôt).
+* **Bouton Échap (ESCAPE)** de la brique :
+  - avec `Pixou`, arrête le robot **à tout moment** (une surveillance tourne en parallèle du programme) ;
+  - avec `Qualif`, arrête le robot pendant la boucle autonome (scan, prise, dépôt).
 * **Échap + Bas** maintenus ensemble : arrêt forcé du programme leJOS à tout moment, y compris pendant la séquence de qualification.
 
 ### 8. Dépannage
@@ -136,10 +149,18 @@ Marvin-Project/
 | Brique introuvable au lancement | Vérifier le câble USB et que le menu leJOS est affiché ; sinon saisir l'IP (`10.0.1.1` en USB) dans les préférences leJOS EV3. |
 | Erreur de version de classe (*Unsupported major.minor version*) | Le projet n'est pas compilé en Java 7 : remettre la conformité à **1.7** et la JRE du projet sur le **JDK 7**. |
 | Le robot tourne d'un seul côté ou part en arc de cercle | Vérifier que la roue gauche est bien sur **B** et la roue droite sur **C**. |
-| La pince force ou ne se ferme pas complètement | Relancer le programme avec les **pinces fermées** au départ. |
+| Le robot ne roule pas droit | Lancer `TestLigneDroite` et régler `CORRECTION_ROUES` dans `Mouvements.java`. |
+| Les rotations ne sont pas justes (le robot n'est pas vraiment face au Nord) | Lancer `TestRotation` et recopier la valeur affichée dans `ECARTEMENT_ROUES` (`Mouvements.java`). |
+| Une ligne de couleur est mal reconnue | Lancer `TestCouleur` et corriger les valeurs de la couleur dans `Perception.java`. |
+| La pince force ou ne se ferme pas complètement | Relancer le programme avec les **pinces fermées** au départ (si elles sont restées ouvertes, lancer `TestPince`). |
 
 ---
 
 ## 🧪 Tests
 
-Le dossier [`tests/`](tests/) contient les petits programmes utilisés pendant le développement pour valider chaque élément séparément (rotation, pince, ultrasons, couleur). Le protocole complet et les résultats sont dans le [Plan de tests](docs/Livrables/Versions%20finales/Plan-de-tests.md).
+Le dossier [`tests/`](tests/) contient :
+
+* les **programmes de test** du code final, en `.java` : `TestCouleur` (capteur couleur), `TestLigneDroite` (ligne droite), `TestRotation` (rotations) et `TestPince` (pinces) ;
+* les **premiers essais** des premières semaines, en `.md` (rotation, pince, ultrasons, couleur).
+
+Le détail est dans [`tests/README.md`](tests/README.md). Le protocole complet et les résultats sont dans le [Plan de tests](docs/Livrables/Versions%20finales/Plan-de-tests.md).
