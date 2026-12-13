@@ -1,1 +1,7 @@
+# Fichiers créés par Eclipse et leJOS en compilant (pas besoin de les mettre sur le dépôt)
+bin/
+*.class
+*.jar
 
+# Fichiers du Mac
+.DS_Store
