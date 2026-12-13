@@ -76,32 +76,26 @@ Toutes les classes sont dans le *package par défaut*. Il y a deux programmes pr
   - **scan :** tour complet à 360° avec relevés dans `Releves1.txt`, et balayage local aller-retour qui annule le retard du capteur ;
   - **prise du palet :** ouverture des pinces en roulant, recentrage, alerte ligne blanche adverse ;
   - **dépôt :** dans l'en-but adverse, avec une pause de 1000 ms pour reprendre le palet à la main ;
-  - **esquive du robot adverse :** pendant toutes les lignes droites en marche avant ;
   - **fonctions de `Qualif` :** `vitesseRapide`, `avancer2`, `tournerAngle2`.
 - **Relations avec d'autres modules :** reçoit `MouvPince` et `Perception` par le constructeur (`Mouvements(MouvPince, Perception)`). `Mouvements()` appelle `this(null, null)` et ne sert qu'à `TestLigneDroite`. La classe est utilisée par `Pixou`, `Strategie`, `Qualif`, `TestLigneDroite` et `TestRotation`. Elle appelle `pince.*` et `percept.*`, ainsi que `Perception.centreDuPalet(...)` et `Perception.mesureValide(float)`, et lit `Strategie.CORRECTION_DEMI_TOUR_PALET`. `Perception.centreDuPalet(...)` appelle en retour `Mouvements.normaliser(float)`.
 - **Définitions de types :** classe publique d'instance (`public class Mouvements`).
   - *Attributs :* `DifferentialPilot pilot`, `OdometryPoseProvider poseProvider`, `MouvPince pince`, `Perception percept`, `EV3LargeRegulatedMotor` (`roueG`, `roueD`).
-  - *États privés :* `positionConnue`, `filtrerHorsTerrain`, `accelerationFreinage`, `echap`, `dernierEcartRecalage`, `angleTourne`, `capPrecedentRecalage`, `alerteLigneBlanche`, `distanceDemandee`, `robotVuDepuis`, `ligneBlancheEsquive`.
+  - *États privés :* `positionConnue`, `filtrerHorsTerrain`, `accelerationFreinage`, `echap`, `dernierEcartRecalage`, `angleTourne`, `capPrecedentRecalage`, `alerteLigneBlanche`.
   - *Constantes :*
     - mécanique : `CORRECTION_ROUES = 0.46`, `ECARTEMENT_ROUES = 126.2`, roues de 56 mm ;
     - écran : `LIGNE_ACTION = 0`, `LIGNE_CIBLE = 1`, `LIGNE_RECALAGE = 2`, `LIGNE_SCORE = 3` ;
     - boussole : `NORD = 0f`, `OUEST = 90f`, `SUD = 180f`, `EST = -90f` ;
-    - terrain : `X_LIGNE_ENBUT_ADVERSE = 2400`, `ECART_COLONNES = 500`, `X_MUR_ARRIERE = -300`, `X_MUR_ADVERSE = 2700`, `Y_MUR = 1000`, `X_MIN_ZONE_JEU = 100`, `X_MAX_ZONE_JEU = 2300`, `Y_MAX_ZONE_JEU = 800`, `DISTANCE_AXE_ULTRASON = 100`, `DISTANCE_AXE_CAPTEUR_COULEUR = 100` ;
+    - terrain : `X_LIGNE_ENBUT_ADVERSE = 2400`, `ECART_COLONNES = 500`, `X_MIN_ZONE_JEU = 100`, `X_MAX_ZONE_JEU = 2300`, `Y_MAX_ZONE_JEU = 800`, `DISTANCE_AXE_ULTRASON = 100`, `DISTANCE_AXE_CAPTEUR_COULEUR = 100` ;
     - vitesse : `PART_VITESSE_DEFAUT = 0.8`, `ACCELERATION_DOUCE = 300` ;
     - virages avec palet : `GLISSEMENT_AVEC_PALET = Strategie.CORRECTION_DEMI_TOUR_PALET / 180f` ;
     - décalage : `DECALAGE_ANGLE = 45`, `DECALAGE_DISTANCE = 300`, `VITESSE_ROTATION_DECALAGE = 160` ;
     - recalage : `RECALER_BOUSSOLE_SUR_LIGNES = true`, `BALAYAGE_RECALAGE = 90`, `EXTENSION_RECALAGE = 60`, `VITESSE_ROTATION_RECALAGE = 90`, `PLAGE_MIN_RECALAGE = 40`, `Y_MAX_RECALAGE = 750` ;
     - scan et prise : `CORRECTION_ANGLE = 3f`, `BALAYAGE_EN_AVANCANT = 20`, `RECENTRAGE_EN_AVANCANT = true`, `SEUIL_HAUSSE = 0.05f`, `FIN_RECENTRAGE = 0.32f`, `MAX_REAJUSTEMENTS = 3` ;
-    - esquive : `DISTANCE_ROBOT = 0.30f`, `ATTENTE_ROBOT_MS = 4000`, `MARGE_MUR = 250`, `ANGLE_ESQUIVE = 60`, `ESQUIVE_ALLER = 150`, `ESQUIVE_LONGER = 350`, `ESQUIVE_RETOUR = 100` ;
     - dépôt : `DISTANCE_MAX_NORD = 3000`, `AVANCE_APRES_LIGNE = 50`, `RECUL_APRES_DEPOT = 150`, `PAUSE_RETRAIT_PALET_MS = 1000`, `CORRECTION_CAP_NORD = 0f` ;
     - Qualif : `PART_VITESSE_QUALIF = 0.85`, `ECARTEMENT_REGLAGE_QUALIF = 130`.
-- **Fonctionnement de l'esquive :**
-  - *Détection (`robotDevant()`) :* elle est appelée dans les boucles de `avancerDe`, `avancerJusqueLigne`, `avancerJusquAuPalet`, `allerPrendrePalet` et de la montée vers la ligne blanche du dépôt. Un objet compte comme un robot si l'ultrason le voit à moins de `DISTANCE_ROBOT` pendant au moins 0,1 s et qu'il est sur la distance qu'il reste à rouler. Il ne faut pas non plus que ce soit un mur : `estUnMur(float)` calcule où est l'objet avec la boussole et ignore ce qui est à moins de `MARGE_MUR` d'un mur. Les mesures prises pendant que les pinces bougent sont ignorées, et la détection n'est active que si la position du robot est connue.
-  - *Réaction (`attendreOuEsquiver()`) :* le robot s'arrête et laisse au robot adverse `ATTENTE_ROBOT_MS` pour partir. Il repart dès que la voie est libre depuis 0,3 s.
-  - *Contournement (`esquiver()`) :* si le robot adverse est toujours là, le robot fait 60° et 15 cm, puis 35 cm au cap de départ, puis -60° et 10 cm, et se remet au cap de départ. Il part du côté du milieu du terrain. La boussole suit tous ces mouvements, et `faitDepuis(...)` permet ensuite de finir la distance qui restait. Si une étape tombe sur la ligne blanche adverse, l'esquive s'arrête et la position x est recalée.
-  - *État :* cette version n'a pas encore été testée sur le robot en match. Une première version (pas de côté devant un obstacle) avait été essayée avant la compétition, puis retirée car elle posait des problèmes.
+- **Esquive du robot adverse :** il n'y en a pas dans le code final. Un essai (pas de côté devant un obstacle) a été fait début décembre puis retiré car il posait des problèmes : son code est dans [`docs/cahier-de-bord/Essai-evitement.md`](../../cahier-de-bord/Essai-evitement.md).
 - **Procédures et variables externes :**
-  - *Dépendances leJOS et JDK :* `EV3LargeRegulatedMotor`, `MotorPort` (B, C), `DifferentialPilot` (`@SuppressWarnings("deprecation")`), `OdometryPoseProvider`, `Pose`, `Button.ESCAPE`, `Sound.buzz`, `LCD` (`drawString`, `DISPLAY_CHAR_WIDTH`), `Delay.msDelay`, `BufferedWriter`, `FileWriter`, `IOException`, `ArrayList`, `List`, `System.currentTimeMillis`.
+  - *Dépendances leJOS et JDK :* `EV3LargeRegulatedMotor`, `MotorPort` (B, C), `DifferentialPilot` (`@SuppressWarnings("deprecation")`), `OdometryPoseProvider`, `Pose`, `Button.ESCAPE`, `Sound.buzz`, `LCD` (`drawString`, `DISPLAY_CHAR_WIDTH`), `Delay.msDelay`, `BufferedWriter`, `FileWriter`, `IOException`, `ArrayList`, `List`.
   - *Méthodes définies :*
     - constructeurs : `Mouvements(MouvPince, Perception)`, `Mouvements()` ;
     - écran : `afficher(int, String)` (statique), `avecSigne(float)` (privée, statique) ;
@@ -111,7 +105,6 @@ Toutes les classes sont dans le *package par défaut*. Il y a deux programmes pr
     - lignes : `avancerJusqueLigne(int)`, `dernierEcartRecalage()`, `recalerBoussoleSurLigne(float, boolean)`, `suivreRotation()` (privée), `capteurSurLigne(boolean)` (privée) ;
     - scan : `relevesEtViserPalet()` (`throws IOException`), `balayer(int, List<Float>, List<Float>)` (privée), `balayageLocal(float)` ;
     - prise : `alerteLigneBlanche()`, `versEnButAdverse()` (privée), `allerPrendrePalet(float)`, `avancerJusquAuPalet(int)` ;
-    - esquive : `robotDevant()`, `estUnMur(float)`, `attendreOuEsquiver()`, `esquiver()`, `tournerEtAvancer(float, int)`, `faitDepuis(float, float, float)` (toutes privées) ;
     - dépôt : `deposerEnButAdverse()`, `deposerEnButAdverse(float, boolean)` ;
     - Qualif : `vitesseRapide()`, `avancer2(int)`, `tournerAngle2(float)`.
   - *Appels internes au projet :* `pince.ouvrirPinceSansAttendre()`, `pince.ouvrirPince()`, `pince.fermerPince()`, `pince.enMouvement()` ; `percept.allumer()`, `percept.mesurer()`, `percept.mesureFiable()`, `percept.paletTouche()`, `percept.enButAtteint()`, `percept.surLigne()` ; `Perception.centreDuPalet(...)`, `Perception.mesureValide(float)` ; `Strategie.CORRECTION_DEMI_TOUR_PALET`.
