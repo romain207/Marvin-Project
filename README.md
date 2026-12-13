@@ -42,9 +42,10 @@ Marvin-Project/
 │           ├── Code-source/       ⬅ Code Java du robot (Qualif, Mouvements, MouvPince, Perception)
 │           ├── Code-source.md
 │           └── Documentation-interne.md
-├── src/                           Dernière version du code Java (Qualif, Mouvements, MouvPince, Perception)
 └── tests/                         Programmes de test unitaires (moteurs, pince, capteurs)
 ```
+
+> 💡 **Le code source du robot se trouve désormais dans [`docs/Livrables/Versions x/Code-source/`](docs/Livrables/Versions%20x/Code-source/)** (l'ancien dossier `src/` a été supprimé).
 
 | Livrable | Lien |
 | --- | --- |
@@ -94,7 +95,7 @@ Marvin-Project/
 ### 4. Importer le code de PIX
 
 1. **File → New → Project… → LeJOS EV3 → LeJOS EV3 Project**, nommer le projet (par exemple `Pix`) et terminer.
-2. Copier les 4 fichiers de [`src/`](src/) (identiques à ceux de [`Versions x/Code-source/`](docs/Livrables/Versions%20x/Code-source/)) dans le dossier **`src`** du projet (package par défaut, pas de `package` à ajouter) :
+2. Copier les 4 fichiers de [`docs/Livrables/Versions x/Code-source/`](docs/Livrables/Versions%20x/Code-source/) dans le dossier **`src`** du projet (package par défaut, pas de `package` à ajouter) :
    - `Qualif.java` (classe principale), `Mouvements.java`, `MouvPince.java`, `Perception.java`
 3. Clic droit sur le projet → **Properties** :
    - **Java Build Path → Libraries** : la JRE du projet doit être le **JDK 7** ajouté à l'étape 3 ;
