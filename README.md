@@ -22,7 +22,7 @@ Il évolue sur un terrain de 3 m × 2 m. Son but est de repérer les palets, de 
 * **🦾 Saisie du palet :** ouverture de la pince pendant l'approche, recentrage par balayage local si le palet sort de l'axe, fermeture au contact (capteur tactile) avec détection de blocage du moteur.
 * **🏁 Programme des matchs (`Pixou`) :** chemin codé en dur pour les 3 palets de notre colonne, puis boucle autonome scan → prise → dépôt. Le robot attend le bouton Entrée pour partir, et Échap l'arrête à tout moment.
 * **🏁 Programme de la qualification (`Qualif`) :** séquence rapide et pré-calibrée pour les 4 premiers palets, puis boucle autonome scan → prise → dépôt sur plusieurs points de scan.
-* **🚧 Esquive du robot adverse :** si l'ultrason voit un obstacle à moins de 30 cm (un palet n'est plus vu à cette distance) et que ce n'est pas un mur d'après la boussole, le robot s'arrête, attend 4 s, puis le contourne s'il est toujours là et finit son trajet.
+* **🚧 Esquive du robot adverse :** si l'ultrason voit un obstacle à moins de 30 cm (un palet n'est plus vu à cette distance) et que ce n'est pas un mur d'après la boussole, le robot s'arrête, attend 4 s, puis le contourne s'il est toujours là et finit son trajet. Une première version (pas de côté) avait été essayée avant la compétition puis retirée ; celle-ci n'a pas encore été testée en match.
 
 ---
 
