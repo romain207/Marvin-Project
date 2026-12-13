@@ -12,6 +12,8 @@
 
 **PIX** est un robot mobile autonome construit avec le kit **LEGO Mindstorms EV3** et programmé en **Java (leJOS)**.
 
+<p align="center"><img src="docs/images/Pixou.jpg" alt="Le robot PIX sur le terrain, pinces ouvertes" width="420"></p>
+
 Il évolue sur un terrain de 3 m × 2 m. Son but est de repérer les palets, de les saisir avec sa pince motorisée et de les déposer dans l'en-but adverse le plus vite possible.
 
 ## 🚀 Fonctionnalités principales
@@ -33,6 +35,7 @@ Il évolue sur un terrain de 3 m × 2 m. Son but est de repérer les palets, de 
 Marvin-Project/
 ├── README.md
 ├── docs/
+│   ├── images/                    Photo du robot
 │   ├── cahier-de-bord/            Journal hebdomadaire, stratégies et essai d'évitement
 │   └── Livrables/
 │       ├── Versions finales/      Livrables définitifs
