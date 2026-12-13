@@ -16,8 +16,9 @@ import lejos.robotics.navigation.Pose;
 import lejos.utility.Delay;
 
 /**
- * Gère tous les déplacements de Pixou : odométrie, navigation, recalage sur lignes,
- * scan/visée, prise et dépôt des palets.
+ * Tous les déplacements du robot : la boussole (odométrie), avancer et tourner, les lignes,
+ * le scan pour trouver un palet, la prise et le dépôt.
+ * Les pinces sont dans MouvPince et les capteurs dans Perception.
  */
 public class Mouvements extends java.lang.Object {
 
@@ -30,10 +31,11 @@ public class Mouvements extends java.lang.Object {
 	private EV3LargeRegulatedMotor roueG;
 	private EV3LargeRegulatedMotor roueD;
 
-	/** Correction du diamètre des roues (mm) pour rouler droit : augmenter si le robot tire à droite. */
+	// Correction du diamètre des roues (mm) pour que le robot roule droit. Réglée avec
+	// TestLigneDroite : s'il tire à droite on augmente, à gauche on diminue.
 	public static final double CORRECTION_ROUES = 0.46;
 
-	/** Constructeur complet (roues, pinces et capteurs) pour le programme principal. */
+	/** Le robot complet (roues, pinces et capteurs). */
 	@SuppressWarnings("deprecation")
 	public Mouvements(MouvPince pince, Perception percept) {
 		this.pince = pince;
@@ -43,42 +45,47 @@ public class Mouvements extends java.lang.Object {
 		roueG.setStallThreshold(10, 2000);
 		roueD.setStallThreshold(10, 2000);
 
-		// Roues de 56 mm (ajustées) et écartement de 130 mm
+		// roues de 56 mm un peu corrigées pour rouler droit, écartement de 130 mm
 		pilot = new DifferentialPilot(56 + CORRECTION_ROUES / 2, 56 - CORRECTION_ROUES / 2, 130,
 				roueG, roueD, false);
 		pilot.setLinearSpeed(VITESSE_NORMALE);
 		pilot.setAngularSpeed(80);
 
+		// boussole (odométrie) et navigateur
 		poseProvider = new OdometryPoseProvider(pilot);
 		nav = new Navigator(pilot, poseProvider);
 		definirPosition(0, 0, NORD);
 	}
 
-	/** Constructeur sans capteurs ni pinces pour les programmes de test de déplacement. */
+	/** Juste les roues, sans pinces ni capteurs (pour les programmes de test). */
 	public Mouvements() {
 		this(null, null);
 	}
 
-	// ===================== BOUSSOLE ET POSITION =====================
-	// Nord (0°) = face à l'en-but adverse ; angle positif = vers la gauche.
+	// ---------- Boussole et position ----------
+	// Au lancement le robot est face à l'en-but adverse, c'est notre Nord (0°).
+	// Les angles positifs sont vers la gauche.
 
 	public static final float NORD = 0f;
 	public static final float OUEST = 90f;
 	public static final float SUD = 180f;
 	public static final float EST = -90f;
 
-	/** Indique si la position sur le terrain est connue (autorise le recalage sur ligne blanche). */
+	// true si on sait où est le robot sur le terrain (départ sur une position R)
 	private boolean positionConnue = false;
 
+	/** Envoie le robot vers le point (x, y) en mm avec le Navigator. */
 	public void allerVers(double x, double y) {
 		nav.goTo((float) x, (float) y);
 	}
 
+	/** Change la position de la boussole (x et y en mm, angle en degrés). */
 	public void definirPosition(double x, double y, double angle) {
 		poseProvider.setPose(new Pose((float) x, (float) y, (float) angle));
 	}
 
-	/** Initialise la position connue sur une base de départ R face à l'en-but adverse. */
+	/** Le robot est posé sur sa position R, face à l'en-but adverse : x = 0 (notre ligne
+	 *  blanche) et y = la ligne de sa colonne. */
 	public void departSurPositionR(float yColonne) {
 		definirPosition(0, yColonne, NORD);
 		positionConnue = true;
@@ -92,30 +99,31 @@ public class Mouvements extends java.lang.Object {
 		return poseProvider.getPose().getY();
 	}
 
+	/** @return le cap du robot, entre -180 et 180° */
 	public float getCap() {
 		return poseProvider.getPose().getHeading();
 	}
 
-	/** Ramène un angle dans l'intervalle [-180, 180]. */
+	/** Ramène un angle entre -180 et 180°. */
 	public static float normaliser(float angle) {
 		while (angle < -180f) angle += 360f;
 		while (angle > 180f) angle -= 360f;
 		return angle;
 	}
 
-	/** Recale uniquement la coordonnée X (mm) sur un repère sûr. */
+	/** Recale seulement x (mm), quand on est sur un repère sûr (la ligne blanche adverse). */
 	public void recalerX(double x) {
-		Delay.msDelay(100);
+		Delay.msDelay(100); // on attend que le robot soit bien arrêté
 		definirPosition(x, getY(), getCap());
 	}
 
-	/** Recale uniquement la coordonnée Y (mm) sur un repère sûr. */
+	/** Recale seulement y (mm), quand on est sur une ligne connue (la ligne de notre colonne). */
 	public void recalerY(double y) {
 		Delay.msDelay(100);
 		definirPosition(getX(), y, getCap());
 	}
 
-	/** Recale toute la position si le capteur couleur détecte du noir. */
+	/** Recale toute la position si le capteur couleur est sur du noir. */
 	public void recalagePosition(float vraiX, float vraiY, float vraiAngle) {
 		if (percept.identification().equals("Noir")) {
 			definirPosition(vraiX, vraiY, vraiAngle);
@@ -123,49 +131,55 @@ public class Mouvements extends java.lang.Object {
 		}
 	}
 
-	// ===================== TERRAIN (en mm) =====================
-	// x : 0 (notre ligne blanche) -> 2400 (ligne blanche adverse) ; y : vers la gauche (0 au centre).
+	// ---------- Terrain (en mm) ----------
+	// x : vers l'en-but adverse, 0 sur notre ligne blanche et 2400 sur la ligne blanche adverse.
+	// y : vers la gauche, 0 sur la ligne noire du milieu.
 
 	public static final float X_LIGNE_ENBUT_ADVERSE = 2400;
-	public static final float ECART_COLONNES = 500;
+	public static final float ECART_COLONNES = 500; // entre deux colonnes de palets
 
-	/** Limites de la zone de jeu (hors en-buts et avec marge de 20 cm par rapport aux murs). */
+	// Zone où on va chercher les palets : le scan ignore ce qu'il voit en dehors (murs, palets
+	// déjà dans un en-but). 20 cm de marge avec les murs des côtés.
 	public static final float X_MIN_ZONE_JEU = 100;
 	public static final float X_MAX_ZONE_JEU = 2300;
 	public static final float Y_MAX_ZONE_JEU = 800;
 
-	/** Distance (mm) entre l'axe des roues et les capteurs situés à l'avant. */
+	// les deux capteurs sont 10 cm devant l'axe des roues (mesuré)
 	public static final float DISTANCE_AXE_ULTRASON = 100;
 	static final int DISTANCE_AXE_CAPTEUR_COULEUR = 100;
 
+	// true = le scan ignore ce qui est hors de la zone de jeu (seulement si on connaît la position)
 	private boolean filtrerHorsTerrain = false;
 
 	public void setFiltrerHorsTerrain(boolean filtrer) {
 		this.filtrerHorsTerrain = filtrer;
 	}
 
-	/** Vérifie si un obstacle détecté se trouve bien dans la zone de jeu (ni mur, ni en-but). */
+	/** @return true si l'objet vu par l'ultrason (cap en degrés, distance en m) est dans la
+	 *  zone de jeu */
 	private boolean dansZoneDeJeu(float xRobot, float yRobot, float cap, float distance) {
-		double r = distance * 1000 + DISTANCE_AXE_ULTRASON;
+		double r = distance * 1000 + DISTANCE_AXE_ULTRASON; // en mm depuis l'axe des roues
 		double a = Math.toRadians(cap);
 		double x = xRobot + r * Math.cos(a);
 		double y = yRobot + r * Math.sin(a);
 		return x > X_MIN_ZONE_JEU && x < X_MAX_ZONE_JEU && Math.abs(y) < Y_MAX_ZONE_JEU;
 	}
 
-	// ===================== VITESSES =====================
+	// ---------- Vitesses ----------
 
-	public static final double VITESSE_NORMALE = 500;
-	public static final double PART_VITESSE_MAX = 0.85;
+	public static final double VITESSE_NORMALE = 500;   // mm/s
+	public static final double PART_VITESSE_MAX = 0.85; // vitesse rapide : 85 % du max
 
-	/** Si > 0, impose une vitesse constante sur toutes les lignes droites. */
+	// si > 0, on roule toujours à cette vitesse (mm/s) dans toutes les lignes droites
 	private double vitesseFixe = 0;
 
+	/** Roule toujours à la même vitesse (mm/s) dans toutes les lignes droites. */
 	public void setVitesseFixe(double vitesse) {
 		vitesseFixe = vitesse;
 		vitesseNormale();
 	}
 
+	/** Met la vitesse rapide (ou la vitesse fixe s'il y en a une). */
 	public void vitesseRapide() {
 		if (vitesseFixe > 0) {
 			pilot.setLinearSpeed(vitesseFixe);
@@ -174,6 +188,7 @@ public class Mouvements extends java.lang.Object {
 		pilot.setLinearSpeed(PART_VITESSE_MAX * pilot.getMaxLinearSpeed());
 	}
 
+	/** Met la vitesse normale (ou la vitesse fixe s'il y en a une). */
 	public void vitesseNormale() {
 		if (vitesseFixe > 0) {
 			pilot.setLinearSpeed(vitesseFixe);
@@ -182,7 +197,7 @@ public class Mouvements extends java.lang.Object {
 		pilot.setLinearSpeed(VITESSE_NORMALE);
 	}
 
-	// ===================== MOUVEMENTS DE BASE =====================
+	// ---------- Mouvements de base ----------
 
 	public DifferentialPilot getPilot() {
 		return this.pilot;
@@ -192,6 +207,7 @@ public class Mouvements extends java.lang.Object {
 		pilot.forward();
 	}
 
+	/** Lance une ligne droite de "distance" mm (négatif = recule) sans attendre la fin. */
 	public void avancerAsync(int distance) {
 		pilot.travel(distance, true);
 	}
@@ -200,26 +216,29 @@ public class Mouvements extends java.lang.Object {
 		pilot.backward();
 	}
 
+	/** Arrête le robot tout de suite (ligne vue, palet touché, Échap...). */
 	public void arret() {
 		nav.stop();
 		pilot.stop();
 	}
-	/** Avance d'une distance précise (mm) et attend la fin du mouvement. */
+	/** Avance de "distance" mm (négatif = recule) et attend la fin. */
 	public void avancer2(int distance) {
 		pilot.travel(distance);
 	}
 
-	/** Tourne de l'angle demandé (normalisé dans [-180, 180] pour prendre le chemin le plus court). */
+	/** Tourne de "angle" degrés par le chemin le plus court (190° devient -170°) et attend la
+	 *  fin. */
 	public void tournerAngle2(float angle) {
 		pilot.rotate(Math.round(normaliser(angle)));
 	}
 
-	/** Tourne d'un angle exact sans normalisation (utile si tu veux forcer plus de 180°, ex : 190°). */
+	/** Tourne de "angle" degrés tel quel, sans le ramener entre -180 et 180° (pour forcer plus
+	 *  de 180°, par exemple 190°), et attend la fin. */
 	public void tournerAngleBrut(int angle) {
 		pilot.rotate(angle);
 	}
 
-	/** Pivote sur place de l'angle donné (positif = gauche) sans bloquer l'exécution. */
+	/** Tourne sur place de "angle" degrés (positif = à gauche) sans attendre la fin. */
 	public void tournerAngle(int angle) {
 		pilot.rotate(angle, true);
 	}
@@ -228,9 +247,13 @@ public class Mouvements extends java.lang.Object {
 		return pilot.isMoving() || nav.isMoving();
 	}
 
+	// passe à true dès qu'on appuie sur Échap
 	private boolean echap = false;
 
-	/** Attend la fin du mouvement en cours, sauf si Échap est pressé (arrêt immédiat). */
+	/**
+	 * Attend la fin du mouvement en cours.
+	 * @return false si on a appuyé sur Échap (le robot est alors arrêté)
+	 */
 	public boolean attendreSansEchap() {
 		while (estEnMouvement()) {
 			if (Button.ESCAPE.isDown()) {
@@ -243,7 +266,7 @@ public class Mouvements extends java.lang.Object {
 		return true;
 	}
 
-	/** Vérifie si le bouton Échap est appuyé et arrête le robot le cas échéant. */
+	/** @return true si Échap est appuyé (ou l'a déjà été), le robot est alors arrêté */
 	public boolean echapAppuye() {
 		if (Button.ESCAPE.isDown()) {
 			arret();
@@ -252,23 +275,30 @@ public class Mouvements extends java.lang.Object {
 		return echap;
 	}
 
-	/** Oriente le robot vers un cap précis avec jusqu'à 2 micro-ajustements. */
+	/**
+	 * Se tourne vers un cap de la boussole (NORD, SUD, EST, OUEST...). Le pivot ne s'arrête
+	 * jamais pile sur l'angle demandé, donc on relit la boussole et on corrige (2 fois max).
+	 * @return false si Échap
+	 */
 	public boolean orienterVers(float capVise) {
 		for (int essai = 0; essai < 3; essai++) {
 			float ecart = normaliser(capVise - getCap());
 			if (Math.abs(ecart) < 1f) {
-				break;
+				break; // moins de 1°, c'est bon
 			}
 			tournerAngle(Math.round(ecart));
 			if (!attendreSansEchap()) {
 				return false;
 			}
-			Delay.msDelay(20);
+			Delay.msDelay(20); // le temps que le robot s'arrête avant de relire le cap
 		}
 		return true;
 	}
 
-	/** Oriente rapidement le robot vers un cap en un seul pivot (précision à ~1-2°). */
+	/**
+	 * Pareil mais en un seul pivot, sans correction : plus rapide, mais précis à 1 ou 2° près.
+	 * @return false si Échap
+	 */
 	public boolean orienterVersSansRetouche(float capVise) {
 		float ecart = normaliser(capVise - getCap());
 		if (Math.abs(ecart) < 1f) {
@@ -278,7 +308,11 @@ public class Mouvements extends java.lang.Object {
 		return attendreSansEchap();
 	}
 
-	/** Avance ou recule de distanceMm (négatif = recul) à la vitesse choisie. */
+	/**
+	 * Avance tout droit de distanceMm (négatif = recule) et attend la fin.
+	 * @param rapide true = vitesse rapide, false = vitesse normale
+	 * @return false si Échap
+	 */
 	public boolean avancerDe(int distanceMm, boolean rapide) {
 		if (rapide) {
 			vitesseRapide();
@@ -292,8 +326,11 @@ public class Mouvements extends java.lang.Object {
 	}
 
 	/**
-	 * Pivote toujours par la droite vers un cap avec une correction angulaire pour compenser
-	 * le glissement des roues lorsqu'un palet est tenu, puis réaligne la boussole.
+	 * Se tourne vers un cap avec un palet dans les pinces, toujours par la droite. Le palet
+	 * frotte par terre, les roues glissent et le robot tourne moins que prévu sans que la
+	 * boussole le voie. Donc on tourne "correction" degrés de plus, puis on dit à la boussole
+	 * qu'on est au bon cap.
+	 * @return false si Échap
 	 */
 	public boolean demiTourVers(float capVise, float correction) {
 		float versLaDroite = getCap() - capVise;
@@ -303,7 +340,7 @@ public class Mouvements extends java.lang.Object {
 		while (versLaDroite >= 360) {
 			versLaDroite -= 360;
 		}
-		tournerAngle(-Math.round(versLaDroite + correction));
+		tournerAngle(-Math.round(versLaDroite + correction)); // négatif = vers la droite
 		if (!attendreSansEchap()) {
 			return false;
 		}
@@ -312,7 +349,10 @@ public class Mouvements extends java.lang.Object {
 		return true;
 	}
 
-	/** Oriente le robot vers le point (x, y) puis avance en ligne droite. */
+	/**
+	 * Va tout droit jusqu'au point (x, y) du terrain (mm).
+	 * @return false si Échap
+	 */
 	public boolean allerAuPoint(float x, float y) {
 		float dx = x - getX();
 		float dy = y - getY();
@@ -323,10 +363,16 @@ public class Mouvements extends java.lang.Object {
 		return avancerDe(Math.round((float) Math.hypot(dx, dy)), true);
 	}
 
+	// seDecaler : on part en diagonale à 45° sur 30 cm (environ 21 cm sur le côté)
 	static final int DECALAGE_ANGLE = 45;
 	static final int DECALAGE_DISTANCE = 300;
 
-	/** Effectue un décalage latéral en diagonale puis se remet face au Nord. */
+	/**
+	 * Se décale sur le côté en diagonale puis se remet face au Nord (pour passer à côté de nos
+	 * palets avec le 1er palet).
+	 * @param droite true = vers la droite
+	 * @return false si Échap
+	 */
 	public boolean seDecaler(boolean droite) {
 		LCD.drawString("Decalage... ", 0, 3);
 		float capDiagonale = droite ? NORD - DECALAGE_ANGLE : NORD + DECALAGE_ANGLE;
@@ -339,9 +385,14 @@ public class Mouvements extends java.lang.Object {
 		return orienterVersSansRetouche(NORD);
 	}
 
-	// ===================== LIGNES =====================
+	// ---------- Lignes ----------
 
-	/** Avance jusqu'à détecter une ligne au sol (2 lectures consécutives) ou atteindre distanceMaxMm. */
+	/**
+	 * Avance tout droit jusqu'à voir une ligne de couleur (2 mesures de suite, pour ne pas
+	 * s'arrêter sur un reflet).
+	 * @param distanceMaxMm on s'arrête après cette distance même sans ligne
+	 * @return true si la ligne a été vue
+	 */
 	public boolean avancerJusqueLigne(int distanceMaxMm) {
 		LCD.drawString("Vers ligne... ", 0, 3);
 		vitesseNormale();
@@ -371,15 +422,27 @@ public class Mouvements extends java.lang.Object {
 		return ligneVue;
 	}
 
+	// ---------- Recaler la boussole sur une ligne ----------
+	// Quand le capteur couleur est sur une ligne droite du terrain, le robot pivote de gauche à
+	// droite. Le capteur (10 cm devant les roues) voit la ligne sur une plage d'angles
+	// symétrique autour de la perpendiculaire à la ligne. Le milieu de la plage c'est donc la
+	// vraie perpendiculaire, et on connaît son cap : on corrige la boussole avec.
+
 	static final boolean RECALER_BOUSSOLE_SUR_LIGNES = true;
-	static final int BALAYAGE_RECALAGE = 90;
-	static final double VITESSE_ROTATION_RECALAGE = 90;
+	static final int BALAYAGE_RECALAGE = 90;            // demi-angle du balayage (°)
+	static final double VITESSE_ROTATION_RECALAGE = 90; // °/s
+	// une plage plus petite que ça (°) : on n'a vu qu'un bout de la ligne, on ne recale pas
 	static final float PLAGE_MIN_RECALAGE = 40;
+	// pas de recalage sur la ligne blanche trop près d'un mur du côté
 	static final float Y_MAX_RECALAGE = 750;
 
 	/**
-	 * Balaye autour d'une ligne détectée pour en trouver le milieu angulaire,
-	 * corrige l'erreur de la boussole et oriente le robot perpendiculairement à la ligne.
+	 * Recale la boussole sur la ligne que le capteur couleur vient de voir.
+	 * @param capPerpendiculaire cap de la perpendiculaire à la ligne, dans le sens où on
+	 *        roulait (NORD pour la ligne blanche adverse)
+	 * @param blanche true = ligne blanche, false = ligne de couleur
+	 * @return true si c'est recalé (le robot est alors face à capPerpendiculaire), false si la
+	 *         ligne n'a pas été bien vue (on revient au cap de départ) ou si Échap
 	 */
 	public boolean recalerBoussoleSurLigne(float capPerpendiculaire, boolean blanche) {
 		if (!RECALER_BOUSSOLE_SUR_LIGNES) {
@@ -390,7 +453,7 @@ public class Mouvements extends java.lang.Object {
 		pilot.setAngularSpeed(VITESSE_ROTATION_RECALAGE);
 		float capDepart = getCap();
 
-		// 1. Se placer à gauche
+		// 1. on se met à gauche
 		tournerAngle(BALAYAGE_RECALAGE);
 		if (!attendreSansEchap()) {
 			pilot.setAngularSpeed(vitesseRotation);
@@ -399,9 +462,9 @@ public class Mouvements extends java.lang.Object {
 		Delay.msDelay(50);
 		float capDebutBalayage = getCap();
 
-		// 2. Balayer vers la droite et relever la plage de détection
-		float premier = Float.NaN;
-		float dernier = Float.NaN;
+		// 2. on balaye vers la droite en notant où le capteur voit la ligne (2 mesures de suite)
+		float premier = Float.NaN; // début de la plage
+		float dernier = Float.NaN; // fin de la plage
 		float capPrecedent = capDebutBalayage;
 		int deSuite = 0;
 		tournerAngle(-2 * BALAYAGE_RECALAGE);
@@ -430,7 +493,8 @@ public class Mouvements extends java.lang.Object {
 		float capFinBalayage = getCap();
 		pilot.setAngularSpeed(vitesseRotation);
 
-		// 3. Vérifier que la plage détectée est complète et suffisamment large
+		// 3. il faut la plage entière (pas coupée à un bout) et assez large, sinon on ne touche
+		//    pas à la boussole
 		boolean plageEntiere = !Float.isNaN(premier)
 				&& Math.abs(normaliser(premier - capDebutBalayage)) > 3
 				&& Math.abs(normaliser(capFinBalayage - dernier)) > 3
@@ -442,7 +506,8 @@ public class Mouvements extends java.lang.Object {
 			return false;
 		}
 
-		// 4. Corriger la boussole à partir du milieu de la plage et s'aligner
+		// 4. le milieu de la plage c'est la vraie perpendiculaire : on corrige la boussole et on
+		//    se met face à elle
 		float milieu = premier + normaliser(dernier - premier) / 2;
 		float ecart = normaliser(capPerpendiculaire - milieu);
 		definirPosition(getX(), getY(), normaliser(getCap() + ecart));
@@ -452,17 +517,18 @@ public class Mouvements extends java.lang.Object {
 		return orienterVers(capPerpendiculaire);
 	}
 
-	// ===================== SCAN ET VISÉE DU PALET =====================
+	// ---------- Scan et visée du palet ----------
 
-	/** Compensation angulaire (degrés) du retard de mesure lors du scan (positif = plus à gauche). */
+	// Correction (°) ajoutée à l'angle trouvé par le scan (positif = plus à gauche). Le robot
+	// tourne pendant la mesure, donc il voit le palet un peu trop à droite.
 	public static final float CORRECTION_ANGLE = 10f;
-	/** Demi-amplitude (°) du balayage de recentrage pendant l'approche. */
+	// demi-angle (°) du petit balayage pour se recentrer sur un palet
 	public static final int BALAYAGE_EN_AVANCANT = 20;
 
 	/**
-	 * Effectue un tour complet pour détecter le palet le plus proche dans la zone de jeu
-	 * et oriente le robot dans sa direction.
-	 * @return la distance du palet en mètres, ou -1 si aucun palet n'est trouvé
+	 * Fait un tour complet en mesurant les distances, trouve le palet le plus proche et se
+	 * tourne vers lui. Les mesures sont aussi écrites dans Releves1.txt sur la brique.
+	 * @return la distance du palet en mètres, ou -1 si rien n'a été trouvé
 	 */
 	public float relevesEtViserPalet() throws IOException {
 		List<Float> liste = new ArrayList<>();
@@ -489,7 +555,7 @@ public class Mouvements extends java.lang.Object {
 			return -1;
 		}
 
-		// 1. Sauvegarde des relevés dans Releves1.txt et filtrage des valeurs invalides
+		// 1. on écrit les mesures dans Releves1.txt, et -1 pour les mesures ratées
 		List<Float> propres = new ArrayList<>();
 		try (BufferedWriter f = new BufferedWriter(new FileWriter("Releves1.txt", false))) {
 			for (float d : liste) {
@@ -505,7 +571,8 @@ public class Mouvements extends java.lang.Object {
 			}
 		}
 
-		// 2. Détection circulaire des objets étroits (chute puis remontée de distance)
+		// 2. on cherche les "creux" : la distance chute d'un coup (début du palet) puis remonte
+		//    d'un coup (fin du palet). On fait le tour en boucle puisque c'est un cercle.
 		int n = propres.size();
 		float seuilSaut = 0.15f;
 		float distMaxPalet = 1.20f;
@@ -572,7 +639,7 @@ public class Mouvements extends java.lang.Object {
 			return -1;
 		}
 
-		// 3. Rotation vers le palet le plus proche
+		// 3. on se tourne vers le palet le plus proche
 		float angleBrut = normaliser(meilleurCap - capFinal + CORRECTION_ANGLE);
 		int angleVersPalet = Math.round(angleBrut);
 
@@ -591,6 +658,7 @@ public class Mouvements extends java.lang.Object {
 		return meilleureDistance;
 	}
 
+	/** Tourne de "angle" degrés en notant les distances et les caps pendant la rotation. */
 	private void balayer(int angle, List<Float> distances, List<Float> caps) {
 		tournerAngle(angle);
 		while (estEnMouvement()) {
@@ -601,8 +669,10 @@ public class Mouvements extends java.lang.Object {
 	}
 
 	/**
-	 * Effectue un balayage lent aller-retour sur ±amplitude pour recentrer précisément
-	 * le robot sur le palet (la moyenne aller/retour annule le retard du capteur).
+	 * Petit balayage lent de -amplitude à +amplitude puis retour, pour se remettre pile en
+	 * face du palet. On cherche le milieu du palet à l'aller et au retour et on fait la
+	 * moyenne : le retard du capteur décale l'aller d'un côté et le retour de l'autre.
+	 * @return la nouvelle distance du palet (m), ou -1 si on ne l'a pas retrouvé
 	 */
 	public float balayageLocal(int amplitude, float distanceAttendue) {
 		double vitesseNormale = pilot.getAngularSpeed();
@@ -610,11 +680,11 @@ public class Mouvements extends java.lang.Object {
 
 		float capDepart = getCap();
 
-		// 1. Se placer à droite
+		// 1. on se met à droite
 		tournerAngle(-amplitude);
 		attendreSansEchap();
 
-		// 2. Aller (droite -> gauche) et retour (gauche -> droite)
+		// 2. aller (de droite à gauche) puis retour (de gauche à droite)
 		List<Float> distAller = new ArrayList<>();
 		List<Float> capsAller = new ArrayList<>();
 		balayer(2 * amplitude, distAller, capsAller);
@@ -643,7 +713,7 @@ public class Mouvements extends java.lang.Object {
 			return -1;
 		}
 
-		// 3. S'orienter vers le centre calculé
+		// 3. on se tourne vers le milieu du palet
 		int correction = Math.round(normaliser(capCible - capDepart));
 		tournerAngle(Math.round(normaliser(capCible - capActuel)));
 		attendreSansEchap();
@@ -654,7 +724,7 @@ public class Mouvements extends java.lang.Object {
 		return d;
 	}
 
-	/** Tourne sur place jusqu'à détecter un objet à moins de 40 cm. */
+	/** Tourne sur place jusqu'à voir quelque chose à moins de 40 cm et s'arrête face à lui. */
 	public void chercherPalet() {
 		tournerAngle(3600);
 		boolean cibleTrouvee = false;
@@ -669,21 +739,23 @@ public class Mouvements extends java.lang.Object {
 		}
 	}
 
-	// ===================== PRISE DU PALET =====================
+	// ---------- Prise du palet ----------
 
 	public static final boolean RECENTRAGE_EN_AVANCANT = true;
-	public static final float SEUIL_HAUSSE = 0.05f;
-	/** Distance (m) en dessous de laquelle l'ultrason perd le palet (fin des recentrages). */
+	public static final float SEUIL_HAUSSE = 0.05f; // hausse (m) qui veut dire qu'on n'est plus en face
+	// à moins de ça (m) du palet on ne se recentre plus : il passe sous l'ultrason
 	public static final float FIN_RECENTRAGE = 0.32f;
 	public static final int MAX_REAJUSTEMENTS = 3;
 
 	private boolean alerteLigneBlanche = false;
 
+	/** @return true si le dernier allerPrendrePalet s'est arrêté sur la ligne blanche adverse */
 	public boolean alerteLigneBlanche() {
 		return alerteLigneBlanche;
 	}
 
-	/** Indique si le robot roule vers le Nord dans la moitié adverse du terrain. */
+	/** @return true si on roule vers l'en-but adverse : vers le Nord, et dans la moitié adverse
+	 *  du terrain si on connaît la position */
 	private boolean versEnButAdverse() {
 		boolean versLeNord = Math.abs(normaliser(getCap() - NORD)) < 90;
 		boolean moitieAdverse = !positionConnue || getX() > X_LIGNE_ENBUT_ADVERSE / 2;
@@ -691,8 +763,12 @@ public class Mouvements extends java.lang.Object {
 	}
 
 	/**
-	 * Ouvre les pinces, avance vers le palet avec recentrage dynamique si besoin,
-	 * s'arrête en cas de détection de la ligne blanche adverse et referme les pinces au contact.
+	 * Ouvre les pinces, avance vers le palet et referme dès que le capteur tactile est enfoncé.
+	 * En route la distance doit baisser : si elle remonte d'un coup, on se recentre avec
+	 * balayageLocal. Si on arrive sur la ligne blanche adverse en allant vers le Nord : alerte,
+	 * on recule et on ne prend rien.
+	 * @param distanceM distance du palet en mètres (trouvée par le scan)
+	 * @return true si le palet a été attrapé
 	 */
 	public boolean allerPrendrePalet(float distanceM) {
 		alerteLigneBlanche = false;
@@ -721,7 +797,7 @@ public class Mouvements extends java.lang.Object {
 					touche = true;
 					break;
 				}
-				// Sécurité : ne pas entrer dans l'en-but adverse pendant la recherche
+				// ligne blanche adverse en allant vers le Nord : on ne rentre pas dans l'en-but
 				if (percept.enbutAteint() && versEnButAdverse()) {
 					blancsDeSuite++;
 					if (blancsDeSuite >= 2) {
@@ -731,7 +807,7 @@ public class Mouvements extends java.lang.Object {
 				} else {
 					blancsDeSuite = 0;
 				}
-				// Attendre que les pinces soient ouvertes pour éviter de fausser l'ultrason
+				// les pinces passent devant l'ultrason quand elles s'ouvrent : on attend
 				if (pince.enMouvement()) {
 					Delay.msDelay(20);
 					continue;
@@ -780,7 +856,7 @@ public class Mouvements extends java.lang.Object {
 				break;
 			}
 
-			// Recentrage par balayage local si le palet n'est plus dans l'axe
+			// plus en face : on se recentre avec un petit balayage
 			reajustements++;
 			Sound.beep();
 			LCD.drawString("Reajuste " + reajustements + " +-" + BALAYAGE_EN_AVANCANT + " ", 0, 3);
@@ -806,7 +882,11 @@ public class Mouvements extends java.lang.Object {
 		return touche;
 	}
 
-	/** Ouvre les pinces et avance tout droit jusqu'au contact tactile (pour palets très proches). */
+	/**
+	 * Ouvre les pinces et avance tout droit jusqu'à ce que le capteur tactile sente le palet,
+	 * puis referme (pour les palets trop près pour l'ultrason).
+	 * @return true si le palet a été attrapé
+	 */
 	public boolean avancerJusquAuPalet(int distanceMaxMm) {
 		LCD.drawString("Ouverture pinces", 0, 3);
 		pince.ouvrirPinceSansAttendre();
@@ -839,36 +919,40 @@ public class Mouvements extends java.lang.Object {
 		return touche;
 	}
 
-	// ===================== DÉPÔT DANS L'EN-BUT ADVERSE =====================
+	// ---------- Dépôt dans l'en-but adverse ----------
 
-	static final int DISTANCE_MAX_NORD = 3000;
-	static final int AVANCE_APRES_LIGNE = 50;
-	static final int RECUL_APRES_DEPOT = 150;
-	static final int PAUSE_RETRAIT_PALET_MS = 1000;
-	static final float CORRECTION_CAP_NORD = -2f;
-	static final double ACCELERATION_DEPART = 300;
-	static final int DISTANCE_DEPART_DOUX = 150;
+	static final int DISTANCE_MAX_NORD = 3000;       // sécurité si on ne voit pas la ligne (mm)
+	static final int AVANCE_APRES_LIGNE = 50;        // distance faite après la ligne avant de lâcher (mm)
+	static final int RECUL_APRES_DEPOT = 150;        // recul (mm) pour ressortir de la ligne (alerte)
+	static final int PAUSE_RETRAIT_PALET_MS = 1000;  // le temps de reprendre le palet à la main
+	static final float CORRECTION_CAP_NORD = -2f;    // réglage fin du cap vers l'en-but (°)
+	static final double ACCELERATION_DEPART = 300;   // départ en douceur (mm/s²)
+	static final int DISTANCE_DEPART_DOUX = 150;     // distance (mm) faite en douceur au départ
 
+	/** Dépose le palet et referme les pinces. */
 	public void deposerEnButAdverse() {
 		deposerEnButAdverse(true);
 	}
 
+	/** Dépose le palet (refermerPinces = true pour refermer les pinces après). */
 	public void deposerEnButAdverse(boolean refermerPinces) {
 		deposerEnButAdverse(refermerPinces, CORRECTION_CAP_NORD);
 	}
 
 	/**
-	 * S'oriente vers le Nord, roule jusqu'à la ligne blanche adverse, recale la position
-	 * et la boussole, entre dans l'en-but et ouvre les pinces pour le dépôt.
+	 * Se met face au Nord, roule jusqu'à la ligne blanche adverse, recale la position et la
+	 * boussole dessus, rentre un peu dans l'en-but et lâche le palet.
+	 * @param refermerPinces true = on referme les pinces après le dépôt
+	 * @param correctionCap réglage fin du cap vers l'en-but (°, positif = plus à gauche)
 	 */
 	public void deposerEnButAdverse(boolean refermerPinces, float correctionCap) {
-		// 1. S'orienter face au Nord
+		// 1. face au Nord
 		LCD.drawString("Cap Nord... ", 0, 3);
 		if (!orienterVers(NORD + correctionCap)) {
 			return;
 		}
 
-		// 2. Avancer jusqu'à la ligne blanche avec un démarrage progressif anti-patinage
+		// 2. tout droit jusqu'à la ligne blanche, en démarrant en douceur pour ne pas patiner
 		LCD.drawString("Vers en-but... ", 0, 3);
 		vitesseRapide();
 		double accelerationNormale = pilot.getLinearAcceleration();
@@ -908,7 +992,7 @@ public class Mouvements extends java.lang.Object {
 		}
 		Sound.beep();
 
-		// Recalage de X puis de la boussole sur la ligne blanche
+		// la ligne blanche est un repère sûr : on recale x, puis la boussole dessus
 		float depassement = Math.max(0, Math.abs(pilot.getMovementIncrement()) - parcouruALaLigne);
 		recalerX(X_LIGNE_ENBUT_ADVERSE - DISTANCE_AXE_CAPTEUR_COULEUR + depassement);
 
@@ -919,7 +1003,7 @@ public class Mouvements extends java.lang.Object {
 			}
 		}
 
-		// 3. Entrer dans l'en-but et ouvrir les pinces
+		// 3. on rentre un peu dans l'en-but et on lâche le palet
 		avancerAsync(AVANCE_APRES_LIGNE);
 		if (!attendreSansEchap()) {
 			return;
@@ -930,7 +1014,7 @@ public class Mouvements extends java.lang.Object {
 		LCD.drawString("Reprenez palet !", 0, 3);
 		Delay.msDelay(PAUSE_RETRAIT_PALET_MS);
 
-		// 4. Refermer les pinces si demandé
+		// 4. on referme les pinces si on l'a demandé
 		if (refermerPinces) {
 			LCD.drawString("Fermeture pinces", 0, 3);
 			pince.fermerPince();

@@ -3,52 +3,51 @@ import lejos.hardware.port.MotorPort;
 import lejos.utility.Delay;
 
 /**
- * Contrôle le moteur des pinces (port A) : ouverture, fermeture et détection de blocage.
+ * Le moteur des pinces (port A) : ouvrir et fermer.
+ * Les pinces doivent être fermées quand on lance le programme.
  */
 public class MouvPince extends java.lang.Object {
 
 	private EV3MediumRegulatedMotor pince;
 
-	/** Durée maximale (ms) d'un mouvement avant arrêt forcé du moteur. */
+	// au bout de 3 s on coupe le moteur quoi qu'il arrive
 	private static final int TEMPS_MAX_MS = 3000;
 
-	/** Angle moteur (degrés) entre la position fermée (0) et ouverte. */
+	// angle du moteur (°) entre pinces fermées et pinces ouvertes
 	private static final int ANGLE_OUVERTURE = 1650;
 
-	/** Seuils de détection d'un blocage (palet serré ou butée mécanique). */
+	// Si le moteur tourne de moins de 3° en 150 ms, c'est qu'il force (palet serré entre les
+	// pinces, ou butée) : on l'arrête tout de suite au lieu d'attendre les 3 s.
 	private static final int BLOCAGE_DEGRES = 3;
 	private static final int BLOCAGE_MS = 150;
 
-	/** Initialise le moteur des pinces (doivent être fermées au démarrage = position 0). */
 	public MouvPince() {
 		pince = new EV3MediumRegulatedMotor(MotorPort.A);
 		pince.setSpeed(pince.getMaxSpeed());
-		pince.resetTachoCount();
+		pince.resetTachoCount(); // 0 = pinces fermées
 	}
 
-	/** Ouvre complètement les pinces et attend la fin du mouvement. */
 	public void ouvrirPince() {
 		allerA(ANGLE_OUVERTURE);
 	}
 
-	/** Referme les pinces jusqu'à la position initiale (0) et attend la fin du mouvement. */
 	public void fermerPince() {
 		allerA(0);
 	}
 
-	/** Lance l'ouverture des pinces sans bloquer (permet de rouler en même temps). */
+	/** Commence à ouvrir les pinces sans attendre : le robot peut rouler pendant ce temps. */
 	public void ouvrirPinceSansAttendre() {
 		pince.rotateTo(ANGLE_OUVERTURE, true);
 	}
 
-	/** @return true si le moteur des pinces est actuellement en rotation. */
+	/** @return true si les pinces sont en train de bouger */
 	public boolean enMouvement() {
 		return pince.isMoving();
 	}
 
 	/**
-	 * Déplace la pince vers une position cible et coupe le moteur dès qu'il force
-	 * (immobilité détectée sur BLOCAGE_MS) ou après TEMPS_MAX_MS.
+	 * Amène les pinces à une position. On s'arrête dès que le moteur force (palet serré ou
+	 * butée), ou au bout de TEMPS_MAX_MS.
 	 */
 	private void allerA(int position) {
 		pince.rotateTo(position, true);
@@ -64,7 +63,7 @@ public class MouvPince extends java.lang.Object {
 				dernierAngle = angle;
 				dernierMouvement = maintenant;
 			} else if (maintenant - dernierMouvement > BLOCAGE_MS) {
-				break;
+				break; // ça ne bouge plus : palet serré ou butée
 			}
 		}
 		pince.stop();
@@ -75,8 +74,10 @@ public class MouvPince extends java.lang.Object {
 	}
 
 	/**
-	 * Referme des pinces déjà ouvertes (ex. après un dépôt) et réinitialise le zéro moteur.
-	 * À n'appeler que si les pinces sont ouvertes.
+	 * Referme des pinces restées ouvertes (par exemple après un arrêt en plein match). Le
+	 * moteur recule de ANGLE_OUVERTURE peu importe sa position au lancement, puis cette
+	 * position devient le nouveau 0. Seulement si les pinces sont ouvertes, sinon le moteur
+	 * force contre la butée pendant 3 s.
 	 */
 	public void fermerDepuisOuvert() {
 		pince.rotate(-ANGLE_OUVERTURE, true);

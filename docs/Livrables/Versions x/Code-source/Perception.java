@@ -12,21 +12,23 @@ import lejos.robotics.SampleProvider;
 import lejos.utility.Delay;
 
 /**
- * Gère la lecture des capteurs de Pixou : ultrason (S1), tactile (S2) et couleur (S4).
+ * Les capteurs du robot : ultrason (port S1), tactile (S2) et couleur (S4).
+ * Cette classe lit seulement les capteurs, elle ne fait jamais bouger le robot.
  */
 public class Perception {
 
-	// Capteur ultrason (port S1)
+	// ultrason (S1) : donne la distance en mètres. Attention, il peut aussi capter les
+	// ultrasons de l'autre robot.
 	private EV3UltrasonicSensor detection;
 	private SampleProvider detec;
 	private float[] tab;
 
-	// Capteur couleur (port S4)
+	// couleur (S4)
 	private EV3ColorSensor couleur;
 	private SampleProvider modeLumiereRGB;
 	private float[] valLum;
 
-	// Capteur tactile (port S2) : enfoncé lorsqu'un palet est dans les pinces
+	// tactile (S2) : enfoncé quand un palet est entre les pinces
 	private EV3TouchSensor tactile;
 	private SampleProvider modeTactile;
 	private float[] valTactile;
@@ -53,7 +55,7 @@ public class Perception {
 		detection.disable();
 	}
 
-	/** @return true si le capteur tactile est enfoncé (palet saisi). */
+	/** @return true si le capteur tactile est enfoncé (palet dans les pinces) */
 	public boolean paletTouche() {
 		modeTactile.fetchSample(valTactile, 0);
 		return valTactile[0] > 0.5f;
@@ -63,55 +65,63 @@ public class Perception {
 		return this.mesurer() > 0.1f;
 	}
 
+	/** @return true si le capteur couleur est sur du blanc (ligne d'un en-but) */
 	public boolean enbutAteint() {
 		return identification().equals("Blanc");
 	}
 
-	/** @return la distance brute mesurée par l'ultrason (en mètres). */
+	/** @return la distance vue par l'ultrason, en mètres */
 	public float mesurer() {
 		detec.fetchSample(tab, 0);
 		return tab[0];
 	}
 
-	/** @return true si un obstacle est détecté à moins de 40 cm. */
+	/** @return true si l'ultrason voit quelque chose à moins de 40 cm */
 	public boolean alerte1() {
 		return mesurer() < 0.4f;
 	}
 
-	/** @return les valeurs brutes {rouge, vert, bleu} du capteur couleur (entre 0 et 1). */
+	/** @return les valeurs du capteur couleur {rouge, vert, bleu}, entre 0 et 1 */
 	public float[] lireRGB() {
 		modeLumiereRGB.fetchSample(valLum, 0);
 		return new float[] { valLum[0], valLum[1], valLum[2] };
 	}
 
-	// ===================== IDENTIFICATION DES COULEURS =====================
-
-	// Seuils minimaux pour le blanc (calibrés sur le terrain, notamment sur le bleu pour l'écarter du jaune)
+	// ---------- Couleurs ----------
+	// Valeurs mesurées sur le terrain avec TestCouleur (en millièmes) :
+	//   blanc R165 V135 B60  | jaune R119 V89 B13 | rouge R71 V16 B5
+	//   gris  R43  V42  B21  | bleu  R14  V21 B18 | noir  R8  V9  B4
+	// Les seuils du blanc sont à mi-chemin entre le blanc et la couleur la plus proche, pour
+	// garder de la marge si la ligne est usée. C'est surtout le bleu (60 sur le blanc, 21 max
+	// ailleurs) qui fait la différence avec le jaune.
 	static final float BLANC_R_MIN = 0.090f;
 	static final float BLANC_V_MIN = 0.080f;
 	static final float BLANC_B_MIN = 0.040f;
 
-	// Couleurs de référence du terrain (R, V, B) mesurées avec TestCouleur
+	// Les autres couleurs (R, V, B). Si une couleur est mal reconnue, on la mesure avec
+	// TestCouleur et on corrige sa ligne. Le vert n'a pas encore été mesuré.
 	static final String[] NOMS_COULEURS = { "Gris", "Rouge", "Noir", "Bleu", "Jaune" };
 	static final float[][] REF_COULEURS = {
-		{ 0.043f, 0.042f, 0.021f }, // Gris (sol)
-		{ 0.071f, 0.016f, 0.005f }, // Rouge
-		{ 0.008f, 0.009f, 0.004f }, // Noir
-		{ 0.014f, 0.021f, 0.018f }, // Bleu
-		{ 0.119f, 0.089f, 0.013f }, // Jaune
+		{ 0.043f, 0.042f, 0.021f }, // gris (le sol)
+		{ 0.071f, 0.016f, 0.005f }, // rouge
+		{ 0.008f, 0.009f, 0.004f }, // noir
+		{ 0.014f, 0.021f, 0.018f }, // bleu
+		{ 0.119f, 0.089f, 0.013f }, // jaune
 	};
 
-	/** Identifie la couleur au sol par seuillage (Blanc) puis plus proche voisin RGB. */
+	/** @return le nom de la couleur sous le capteur ("Blanc", "Gris", "Rouge", "Noir"...) */
 	public String identification() {
 		modeLumiereRGB.fetchSample(valLum, 0);
 		float red = valLum[0];
 		float green = valLum[1];
 		float blue = valLum[2];
 
+		// blanc : les trois valeurs sont hautes
 		if (red > BLANC_R_MIN && green > BLANC_V_MIN && blue > BLANC_B_MIN) {
 			return "Blanc";
 		}
 
+		// sinon on prend la couleur de référence la plus proche
 		String meilleure = "Inconnu";
 		float meilleureDistance = Float.MAX_VALUE;
 		for (int k = 0; k < NOMS_COULEURS.length; k++) {
@@ -127,22 +137,26 @@ public class Perception {
 		return meilleure;
 	}
 
-	/** @return true si le capteur est sur une ligne colorée (ni le sol gris, ni le blanc d'en-but). */
+	/**
+	 * @return true si le capteur est sur une ligne de couleur du terrain, c'est-à-dire tout
+	 * sauf le gris du sol et le blanc des en-buts
+	 */
 	public boolean surLigne() {
 		String c = identification();
 		return !c.equals("Gris") && !c.equals("Blanc");
 	}
 
-	// ===================== OUTILS DE MESURE ULTRASON =====================
+	// ---------- Outils pour l'ultrason ----------
 
-	/** @return true si la distance ultrason est exploitable (finie et > 3 cm). */
+	/** @return true si la mesure est utilisable (pas infinie, pas NaN, pas trop petite) */
 	public static boolean mesureValide(float d) {
 		return !Float.isInfinite(d) && !Float.isNaN(d) && d > 0.03f;
 	}
 
 	/**
-	 * Calcule la médiane de 5 mesures consécutives (robot immobile) pour filtrer les échos perdus.
-	 * @return la distance fiable en mètres, ou -1 si moins de 3 mesures sont valides
+	 * Mesure la distance de façon fiable (robot arrêté) : on prend la médiane de 5 mesures,
+	 * sans compter les mesures ratées.
+	 * @return la distance en mètres, ou -1 si on ne voit rien de fiable
 	 */
 	public float mesureFiable() {
 		List<Float> valeurs = new ArrayList<>();
@@ -166,9 +180,10 @@ public class Perception {
 	}
 
 	/**
-	 * Repère le minimum de distance lors d'un balayage local et s'étend sur ses bords
-	 * (marge de +6 cm) pour calculer le cap central du palet.
-	 * @return le cap du milieu du palet, ou NaN s'il n'est pas détecté
+	 * Trouve le palet dans un balayage : on part de la mesure la plus proche et on s'étend à
+	 * gauche et à droite tant que la distance reste proche du minimum. Les bords du palet sont
+	 * là où la distance saute (fond, mur, mesure ratée).
+	 * @return le cap du milieu du palet, ou NaN si on n'a rien trouvé
 	 */
 	public static float centreDuPalet(List<Float> distances, List<Float> caps, float distanceAttendue) {
 		int iMin = -1;
@@ -183,7 +198,7 @@ public class Perception {
 		if (iMin < 0) {
 			return Float.NaN;
 		}
-		float limite = dMin + 0.06f;
+		float limite = dMin + 0.06f; // plus de 6 cm derrière, ce n'est plus le palet
 		int debut = iMin;
 		int fin = iMin;
 		while (debut > 0 && surPalet(distances, debut - 1, limite)) debut--;
